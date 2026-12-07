@@ -59,6 +59,8 @@ defn run-schema-command(opts):
   text =: (path == '-').if(clojure::core/slurp(IN) read(path))
   when opts.roundtrip:
     exit: roundtrip-schema(text opts)
+  opts =: if(input-format(opts) opts
+    opts.put('detected' detect-input-format(text)))
   target =: opts.norm.if('schema.json' output-format(opts))
   encoding =: output-encoding(opts target text)
   when opts.norm:
@@ -396,8 +398,14 @@ defn named-type-line?(line):
   line.starts?('+') &&: line !~ /^\+Str\s*:/
 
 defn input-format(opts):
-  normalize-format(opts.from) ||
-  infer-input-format(opts.input)
+  normalize-format(opts.from) ||:
+    infer-input-format(opts.input) || opts.detected
+
+defn detect-input-format(text):
+  data =: ys::yaml/load(text)
+  ysd =: yamlschema-document?(data) ||
+    (text =~ /^# Converted from JSON Schema\r?\n/)
+  if ysd: +'ysd.yaml' 'schema.json'
 
 defn warn-canonical-input-passthrough(data opts):
   when input-format(opts) != 'schema.json':

@@ -201,6 +201,10 @@ With no action option, it converts JSON Schema to .ysd and YAMLSchema to JSON
 Schema on standard output.
 Input defaults to stdin.
 Use `-` explicitly to read JSON Schema or YAMLSchema from stdin.
+Without a recognized filename extension or `--from`, the converter detects
+YAMLSchema markers and the generated `# Converted from JSON Schema` comment.
+Other input defaults to JSON Schema, including an ambiguous bare `{}`.
+This lets `ysd - | ysd -` convert JSON Schema to YAMLSchema and back.
 Supply `-f` / `--from` when stdin does not make the input format unambiguous:
 
 ```sh
