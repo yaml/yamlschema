@@ -1679,7 +1679,7 @@ defn canonical-open-shape(result shape local-open output-open wildcard):
       cond:
         local-open && output-open.! && wildcard.!:
           ordered-put: result WILDCARD-KEY {'.type' '+Any'}
-        local-open.! && output-open:
+        local-open.! && (output-open || (has-fields.! && result:seq)):
           ordered-put: result '.open' false
         else: result
 
@@ -1692,9 +1692,12 @@ defn open-mapping-shape?(value):
     contains?(value '.open') || value:keys.some(\(_ !~ /^\./))
 
 defn open-compatible-type?(value):
-  reference =: value.get('.type')
+  reference =: value.'.type'
   shaped =: value:keys.some(\(_ !~ /^\./))
-  =>: reference.nil? || shaped || reference.in?(['+Map', '+Map[]'])
+  or:
+    reference:nil?
+    shaped
+    reference.in?(['+Map', '+Map[]'])
 
 defn resolve-open-entry(result entry source-open output-open):
   key =: entry.0:S
@@ -2771,6 +2774,11 @@ defn normalize-size(value):
         usage: 'unsupported .size "*" bound; use 1+ or [1]'
       when-not value.#.in?([1 2]):
         usage: '.size array must contain one or two numbers'
+      when value.some(nil?):
+        valid =: value.#.eq(2) && value.0:nil? &&
+          integer?(value.1) && (value.1 >= 0)
+        when-not valid:
+          usage: 'null size bound requires [null, nonnegative integer]'
       =>: value
     else:
       text =: value:S
@@ -3347,7 +3355,7 @@ defn canonical-sized-schema(result size):
     else: result
 
 defn add-canonical-bounds(result lo hi min-key max-key):
-  result =: result + {min-key lo}
+  result =: map-put-if(result lo:nil?.! min-key lo)
   if nil?(hi):
     then: result
     else: result + {max-key hi}
@@ -3873,6 +3881,7 @@ defn add-document-id(result schema):
 defn add-root-annotations(result schema):
   result =: add-schema-name-directive(result schema)
   result:
+    .map-put-if(schema.has?('$comment') '.$comment' schema.'$comment')
     .map-put-if(schema.title.? '.title' schema.title)
     .map-put-if(schema.description.? '.desc' schema.description)
 
@@ -4315,6 +4324,9 @@ defn add-block(result schema inherited-open=true strict=false):
   t =: json-type(schema)
   ts =: native-json-format-type(schema)
   ts ||=: type-sym(t)
+  union =: sequential?(schema.type) &&
+    count(remove(\(_ == 'null') schema.type)) > 1
+  ts =: union.if(compact-type-union-scalar(without-null-type(schema)) ts)
   has-type =: t.? && (t != 'array') && (t != 'object')
   is-array =: t.eq('array')
   tuple =: native-tuple-block(schema strict)
@@ -4438,7 +4450,12 @@ defn add-array-items(result is-array schema inherited-open strict=false):
         if item-scalar:
           then: item-scalar
           else: build-value(items inherited-open strict)
-      list =: generated-list-block(item list-suffix(schema))
+      list =:
+        if schema.minItems:nil? && schema.has?('maxItems'):
+          then:
+            ordered-directives:
+              +{'.list' item, '.size' [nil schema.maxItems]}
+          else: generated-list-block(item list-suffix(schema))
       merge-directives: result list 'array item type'
     else: result
 
@@ -4466,7 +4483,8 @@ defn imported-child-open(schema inherited-open):
   close: .if(false inherited-open)
 
 defn add-open-override(result schema inherited-open strict=false):
-  if json-closed?(schema) && inherited-open && strict.!:
+  empty-object =: object-with-fields?(schema).!
+  if json-closed?(schema) && (inherited-open || empty-object) && strict.!:
     then: ordered-put(result '.open' false)
     else: result
 
@@ -5008,8 +5026,10 @@ defn array-as-suffix?(schema):
   array-suffix-keys?: schema
 
 defn array-suffix-keys?(schema):
-  every? _ key-set(schema):
-    \(_.in?(qw(type items minItems maxItems uniqueItems description)))
+  and:
+    not: schema.minItems:nil? && schema.has?('maxItems')
+    every? _ key-set(schema):
+      \(_.in?(qw(type items minItems maxItems uniqueItems description)))
 
 defn array-item-schema(schema):
   if contains?(schema 'items'):

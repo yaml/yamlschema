@@ -279,3 +279,8 @@ and `not`.
 Unsupported JSON Schema keywords are retained as same-named dotted directives,
 such as `.if`, and reported with a warning so conversion does not silently
 discard them.
+
+Maximum-only size bounds can be written as `.size: [null, 255]`.
+The null lower bound means the minimum is absent, rather than zero.
+This form applies to arrays, strings, and mappings.
+An explicit `0-255` size still exports a minimum of zero.
