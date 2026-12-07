@@ -1,5 +1,7 @@
 #!/usr/bin/env ys-0
 
+use: ys
+
 ys::ys/load-file: '../lib/ysd/core.ys'
 
 defn main(*args):

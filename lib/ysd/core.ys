@@ -1,5 +1,7 @@
 !ys-0
 
+use: fs ipc json yaml
+
 VERSION =: '0.1.12'
 JSON-SCHEMA-DIALECT =: 'https://json-schema.org/draft/2020-12/schema'
 WILDCARD-KEY =: '+Str'
@@ -53,7 +55,8 @@ defn run-main(*args):
 
 defn run-schema-command(opts):
   path =: opts.input || '-'
-  text =: (path == '-').if(IN path):read
+  # read accepts paths only; slurp also accepts stdin streams.
+  text =: (path == '-').if(clojure::core/slurp(IN) read(path))
   when opts.roundtrip:
     exit: roundtrip-schema(text opts)
   target =: opts.norm.if('schema.json' output-format(opts))
@@ -729,8 +732,12 @@ defn present-diff(text):
     say: text
 
 defn page-diff(text pager):
-  options =: +{:in "$text\n", :out :inherit, :err :inherit}
-  deref: process(options pager '-FRX')
+  options =: +{:in "$text\n"}
+  result =: ipc/sh(options pager '-FRX')
+  print: process-result-value(result :out)
+  error =: process-result-value(result :err)
+  when error.?:
+    err: error
 
 defn roundtrip-error(error opts):
   when-not opts.quiet:
@@ -738,7 +745,7 @@ defn roundtrip-error(error opts):
   =>: 2
 
 defn unified-diff(original roundtripped):
-  dir =: bash-out('mktemp -d'):trim
+  dir =: ipc/sh-out('mktemp' '-d'):trim
   before =: "$dir/original.json"
   after =: "$dir/roundtrip.json"
   write before: "$original\n"
@@ -746,7 +753,7 @@ defn unified-diff(original roundtripped):
   command =:
     "diff -u --label original --label roundtrip \
      '$before' '$after' || test $? -eq 1"
-  output =: bash-out(command)
+  output =: ipc/sh-out('bash' '-c' command)
   ys::fs/rm-r: dir
   =>: output
 

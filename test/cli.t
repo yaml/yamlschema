@@ -588,6 +588,16 @@ test::
     ysd: -R/--roundtrip cannot be combined with -o/--output
     ysd: -q/--quiet requires -R/--roundtrip
 
+- name: stdin-explicit-dash
+  cmnd: bin/ysd -
+  stdi: |
+    {"type": "object", "properties": {"name": {"type": "string"}}}
+  want: |
+    # Converted from JSON Schema
+    .open: true
+
+    name?: +Str
+
 - name: stdin-default-with-to
   cmnd: bin/ysd -t ysd
   stdi: |
