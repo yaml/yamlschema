@@ -6,7 +6,7 @@ set -euo pipefail
 
 # Fixture commands must not inherit the caller's release arguments.
 export MAKEFLAGS='' MAKEOVERRIDES=''
-unset a v VERSION RELEASE_EDIT RELEASE_CONFIRM
+unset a v VERSION RELEASE_EDIT RELEASE_CONFIRM RELEASE_ANY_BRANCH
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 release="$top/util/release"
@@ -82,6 +82,7 @@ run_release() {
       GH="$fake_bin/gh" \
       YAML_PUBLISH_SECRETS="$secrets" \
       RELEASE_BRANCH="${TEST_RELEASE_BRANCH:-main}" \
+      RELEASE_ANY_BRANCH="${TEST_RELEASE_ANY_BRANCH:-0}" \
       "$release" release "$version"
   )
 }
@@ -103,10 +104,12 @@ make -C "$top" --no-print-directory -n release v=0.2.0 a=1 \
 grep -Fq "release '0.2.0'" "$temporary/short-args"
 grep -Fq "RELEASE_EDIT='0'" "$temporary/short-args"
 grep -Fq "RELEASE_CONFIRM='0'" "$temporary/short-args"
+grep -Fq "RELEASE_ANY_BRANCH='1'" "$temporary/short-args"
 make -C "$top" --no-print-directory -n release VERSION=0.2.0 \
   > "$temporary/long-args"
 grep -Fq "release '0.2.0'" "$temporary/long-args"
 grep -Fq "RELEASE_CONFIRM='1'" "$temporary/long-args"
+grep -Fq "RELEASE_ANY_BRANCH='0'" "$temporary/long-args"
 expect_failure conflicting-version \
   make -C "$top" -n release v=0.2.0 VERSION=0.1.13
 expect_failure missing-version make -C "$top" -n release
@@ -163,7 +166,10 @@ rm -f "$make_log" "$gh_log"
 git -C "$repo" branch -m install-issues
 
 expect_failure default-release-branch run_release
-TEST_RELEASE_BRANCH=install-issues run_release >/dev/null
+git -C "$repo" checkout -q --detach
+TEST_RELEASE_ANY_BRANCH=1 expect_failure detached-release run_release
+git -C "$repo" checkout -q install-issues
+TEST_RELEASE_ANY_BRANCH=1 run_release >/dev/null
 
 expected=$(printf '%s\n' \
   clean \

@@ -287,15 +287,18 @@ An explicit `0-255` size still exports a minimum of zero.
 
 ## Releasing
 
-From a clean `main` checkout containing the changes to release, run:
+From a clean branch containing the changes to release, run:
 
 ```bash
 make release v=0.2.0 a=1
 ```
 
 `v` selects the version; `VERSION=0.2.0` is also supported.
-`a=1` skips the release notes editor and confirmation prompt.
-Omit it to review the generated release notes interactively.
+`a=1` allows release from the current branch and skips the release notes
+editor and confirmation prompt.
+Without it, releases require `main` and interactive release notes review.
+The release branch must contain `origin/main`; the release updates remote
+`main` without a force push.
 The command bumps the version and changelog, regenerates manuals, commits,
 runs tests, builds and checks release archives, tags and pushes the release,
 creates the GitHub release, and publishes the website.

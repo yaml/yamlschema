@@ -225,7 +225,11 @@ release_commit_ready() {
 validate_git_context() {
   local branch
   branch=$(git branch --show-current)
-  [[ $branch == "$release_branch" ]] || {
+  [[ -n $branch ]] || {
+    echo 'release: releases require a branch, not detached HEAD' >&2
+    exit 1
+  }
+  [[ $branch == "$release_branch" || ${RELEASE_ANY_BRANCH:-0} == 1 ]] || {
     echo "release: releases must be made from $release_branch, not $branch" \
       >&2
     exit 1
@@ -280,7 +284,7 @@ preflight_new_release() {
       exit 1
     }
     git merge-base --is-ancestor origin/main HEAD || {
-      echo 'release: origin/main contains commits not in local main' >&2
+      echo 'release: origin/main contains commits not in this checkout' >&2
       exit 1
     }
   fi

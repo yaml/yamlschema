@@ -258,6 +258,7 @@ release: $(GH) $(PERL) $(YS)
 	$Q RELEASE_EDIT='$(if $(filter 1,$a),0,$(RELEASE_EDIT))' \
 	  RELEASE_CONFIRM='$(if $(filter 1,$a),0,$(RELEASE_CONFIRM))' \
 	  RELEASE_BRANCH='$(RELEASE_BRANCH)' \
+	  RELEASE_ANY_BRANCH='$(if $(filter 1,$a),1,0)' \
 	  PERL='$(PERL)' YS='$(YS)' GH='$(GH)' \
 	  '$(RELEASE)' release '$(RELEASE-VERSION)'
 
