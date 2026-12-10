@@ -632,6 +632,9 @@ line break without adding a space to the description.
 Write `\\n` for the literal characters backslash and `n`.
 Other sequences, such as `\t`, remain literal.
 Generated output escapes backslashes and preserves description whitespace.
+Descriptions containing explicit newlines break only at `\n` markers, even
+when the resulting lines exceed 80 columns.
+Single-line descriptions and plain `.$comment` values wrap at 80 columns.
 
 ```yaml
 rawArgs?: +Str[]

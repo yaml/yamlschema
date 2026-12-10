@@ -3552,7 +3552,7 @@ defn wrap-array-schema(item suffix):
 
 defn unsupported-json-schema-keywords():
   +[
-    '$dynamicRef', '$dynamicAnchor', '$vocabulary', '$comment',
+    '$dynamicRef', '$dynamicAnchor', '$vocabulary',
     'prefixItems', 'contains', 'patternProperties', 'dependentSchemas',
     'propertyNames', 'if', 'then', 'else',
     'unevaluatedItems', 'unevaluatedProperties',
@@ -3579,7 +3579,7 @@ defn passthrough-directive?(key):
   text =: key:S
   (text =~ /^\./) &&:
     (unsupported-json-schema-keyword?(passthrough-keyword(text)) ||
-     passthrough-keyword(text).eq('required'))
+     passthrough-keyword(text).in?(qw(required $comment)))
 
 defn passthrough-keyword(directive):
   directive:S.replace(/^\./)
@@ -4638,7 +4638,7 @@ defn add-passthrough-directive-entry(result entry schema strict=false):
       not: native-range
       not: native-pattern
       not: native-tuple
-  if unsupported:
+  if unsupported || (key == '$comment'):
     then: ordered-put(result ".$key" entry.1)
     else: result
 
@@ -5328,7 +5328,7 @@ defn wrapped-ysd-dsl-line(line):
   pattern =: re-pattern(str('^(.*' ':' ' )(.*)$'))
   match =: re-matches(pattern line)
   annotation-pattern =:
-    re-pattern(str('^([ ]*)(--|-)' ':' ' (.*)$'))
+    re-pattern(str('^([ ]*)(--|-|\.\$comment)' ':' ' (.*)$'))
   annotation =: re-matches(annotation-pattern line)
   item-annotation-pattern =:
     re-pattern(str('^([ ]*)- (--|-)' ':' ' (.*)$'))
@@ -5428,7 +5428,8 @@ defn ysd-annotation-clause-lines(indent opening body):
   count =: words.#
   tokens =:
     map-indexed(\(ysd-annotation-word-token(_1 _2 count)) words):vec
-  wrap-ysd-clause-tokens: indent opening tokens
+  explicit-lines =: body =~ /(?:^|[^\\])(?:\\\\)*\\n /
+  wrap-ysd-clause-tokens: indent opening tokens explicit-lines
 
 defn marked-title-token?(token):
   token.starts?('--"') && token.ends?('"')
@@ -5474,9 +5475,9 @@ defn ysd-annotation-word-token(index word count):
     then: "$word\""
     else: word
 
-defn wrap-ysd-clause-tokens(indent opening tokens):
+defn wrap-ysd-clause-tokens(indent opening tokens explicit-lines=false):
   state =: +{'lines' [], 'line' "$indent$opening",
-            'indent' indent, 'has-token' false}
+            'indent' indent, 'has-token' false, 'explicit-lines' explicit-lines}
   state =: reduce(append-ysd-clause-token state tokens)
   state.lines: .conj(state.line)
 
@@ -5484,7 +5485,8 @@ defn append-ysd-clause-token(state token):
   separator =: state.has-token.if(' ' '')
   candidate =: "$(state.line)$separator$token"
   newline =: state.line =~ /(?:^|[^\\])(?:\\\\)*\\n$/
-  if ((candidate.# <= 80) && newline.!) || state.has-token.!:
+  fits =: state.explicit-lines || (candidate.# <= 80)
+  if (fits && newline.!) || state.has-token.!:
     then: state + {'line' candidate, 'has-token' true}
     else: state + {'lines' state.lines.conj(state.line),
       'line' "$(state.indent)$token", 'has-token' true}

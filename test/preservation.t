@@ -160,4 +160,11 @@ test::
       .size: [null, -1]
   want: ''
 
+- name: comments-roundtrip-without-warnings
+  cmnd: sh -c 'bin/ysd -R - 2>&1'
+  stdi: |
+    {"$comment":"root comment","type":"object","properties":{"x":{"type":"string","$comment":"nested comment"}}}
+  want: |
+    OK
+
 done:
