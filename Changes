@@ -1,5 +1,17 @@
 # YAMLSchema release history
 
+- version: 0.2.0
+  date:    Wed Dec  9 10:29:43 PM EST 2026
+  changes:
+  - Allow releases from any branch with a=1
+  - Fix release checks and add automated options
+  - Render multiline DSL in literal blocks
+  - Refine comment and description formatting
+  - Expand compact schema scalar syntax
+  - Preserve schema details across roundtrips
+  - Detect schema formats for piped input
+  - Fix stdin reading and roundtrip commands
+
 - version: 0.1.12
   date:    Wed Sep  9 07:12:27 PM EDT 2026
   changes:

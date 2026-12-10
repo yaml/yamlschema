@@ -2,7 +2,7 @@
 
 use: fs ipc json yaml
 
-VERSION =: '0.1.12'
+VERSION =: '0.2.0'
 JSON-SCHEMA-DIALECT =: 'https://json-schema.org/draft/2020-12/schema'
 WILDCARD-KEY =: '+Str'
 BUILT-IN-TYPE-NAMES =:
