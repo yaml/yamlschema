@@ -40,9 +40,7 @@ test::
     word: +Str =8gcr
     booleanWord: +Str ="true"
     label: +Str ="hello world"
-    quoted:
-      .type: +Str
-      .init: say "hi"
+    quoted: +Str ="say \"hi\""
     logLevel: +Str [debug, =info, warning, error, fatal] -"Component log level"
 
 done:

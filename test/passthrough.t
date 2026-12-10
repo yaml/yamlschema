@@ -30,7 +30,6 @@ test::
     ysd: warning: unsupported JSON Schema keyword "multipleOf" at /properties/price/multipleOf
     ysd: warning: unsupported JSON Schema keyword "exclusiveMinimum" at /properties/price/exclusiveMinimum
     ysd: warning: unsupported JSON Schema keyword "if" at /properties/choice/if
-    ysd: warning: unsupported JSON Schema keyword "format" at /properties/choice/if/properties/kind/format
     ysd: warning: unsupported JSON Schema keyword "then" at /properties/choice/then
     # Converted from JSON Schema
     price?:
@@ -78,9 +77,8 @@ test::
     ysd: warning: unsupported JSON Schema keyword "multipleOf" at /properties/price/multipleOf
     ysd: warning: unsupported JSON Schema keyword "exclusiveMinimum" at /properties/price/exclusiveMinimum
     ysd: warning: unsupported JSON Schema keyword "if" at /properties/choice/if
-    ysd: warning: unsupported JSON Schema keyword "format" at /properties/choice/if/properties/kind/format
     ysd: warning: unsupported JSON Schema keyword "then" at /properties/choice/then
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"properties":{"price":{"type":"number","exclusiveMinimum":0,"multipleOf":0.5},"choice":{"if":{"properties":{"kind":{"format":"uuid"}}},"then":{"required":["value"]}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"price":{"type":"number","exclusiveMinimum":0,"multipleOf":0.5},"choice":{"if":{"properties":{"kind":{"format":"uuid"}}},"then":{"required":["value"]}}}}
 
 - name: passthrough-array-and-item-keywords-stay-at-their-levels
   cmnd: |
@@ -118,7 +116,9 @@ test::
     ysd: warning: unsupported JSON Schema keyword "contains" at /properties/emails/contains
     ysd: warning: unsupported JSON Schema keyword "minContains" at /properties/emails/minContains
     emails?:
-      .list: +JSON-Schema/email
+      .list:
+        .type: +Str
+        .format: email
       .contains:
         type: string
       .minContains: 1

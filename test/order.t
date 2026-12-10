@@ -8,7 +8,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -t ysdc -J - |
-        ys -e "say: IN:read:yaml/load:keys:joins"
+        ys -e "say: clojure::core/slurp(IN):yaml/load:keys:joins"
     '
   stdi: |
     a: +Str
@@ -28,7 +28,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -t ysdc - |
-        ys -e "say: IN:read:yaml/load:keys:joins"
+        ys -e "say: clojure::core/slurp(IN):yaml/load:keys:joins"
     '
   stdi: |
     a: +Str
@@ -48,7 +48,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -t ysdc - |
-        ys -e "say: IN:read:yaml/load.parent:keys:joins"
+        ys -e "say: clojure::core/slurp(IN):yaml/load.parent:keys:joins"
     '
   stdi: |
     parent:
@@ -69,7 +69,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -t ysdc - |
-        ys -e "say: IN:read:yaml/load.rich:keys:joins"
+        ys -e "say: clojure::core/slurp(IN):yaml/load.rich:keys:joins"
     '
   stdi: |
     rich:
@@ -90,7 +90,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f jsc -t ysdc - |
-        ys -e "say: IN:read:yaml/load:keys:joins" |
+        ys -e "say: clojure::core/slurp(IN):yaml/load:keys:joins" |
         tr " " "\n"
     '
   stdi: |
@@ -151,7 +151,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f jsc -t ysdc - |
-        ys -e "say: IN:read:yaml/load:keys:joins" |
+        ys -e "say: clojure::core/slurp(IN):yaml/load:keys:joins" |
         tr " " "\n"
     '
   stdi: |

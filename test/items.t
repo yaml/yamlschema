@@ -302,7 +302,7 @@ test::
 
     python?: +Str[$]
     ids?: +Int[$!1+]
-    dates?: +JSON-Schema/date[$] -"One date or several dates"
+    dates?: +Str:date[$] -"One date or several dates"
     things?: +thing[$]
     mismatch?:
       .any:

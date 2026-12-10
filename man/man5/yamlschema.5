@@ -229,6 +229,11 @@ bounded:
 These forms map to \fBminProperties: 1\fR, and to \fBminProperties: 1\fR plus
 \fBmaxProperties: 3\fR, respectively.
 Canonical .ysdc expands them to \fB\&.size: [1]\fR and \fB\&.size: [1, 3]\fR\&.
+Use \fB\&.size: ?-255\fR for a maximum of 255 with no explicit minimum.
+It expands to \fB\&.size: [null, 255]\fR, which remains accepted as input.
+Unlike \fB\&.size: 0-255\fR, it does not add an explicit minimum of zero.
+The upper bound must be a nonnegative integer, including zero.
+Generated \fB\&.ysd\fR prefers the \fB?-255\fR directive form.
 
 .SH Key/Value Pair Constraints
 Use a top-level \fB\&.keys\fR sequence when a constraint relates multiple mapping
@@ -701,10 +706,46 @@ remain explicit.
 .PP
 Two exact triplets protect text that YAML forbids in a plain scalar: \fB:\\\fR
 represents colon-space, and \fB\\#\fR represents space-hash.
-No other backslash sequence is special, so \fBfoo\\ bar\fR, \fB\\n\fR, and \fB\\t\fR remain
-literal.
-A body cannot contain a double quote.
-Use the explicit directive when that is needed.
+Within DSL quoted strings, \fB\\n\fR represents a newline and \fB\\\\\fR represents a
+literal backslash.
+Use \fB\\"\fR for a double quote inside the string.
+One space immediately after \fB\\n\fR is ignored, allowing YAML to fold a visual
+line break without adding a space to the description.
+Write \fB\\\\n\fR for the literal characters backslash and \fBn\fR\&.
+Other sequences, such as \fB\\t\fR, remain literal.
+Generated output escapes backslashes and preserves description whitespace.
+Descriptions containing actual newlines use a literal YAML scalar for the
+whole DSL expression, without width wrapping:
+
+.EX
+mode?: |
+  +Str
+  [bird, =vxlan, ipip]
+  -"First line.
+  Second line."
+.EE
+
+.PP
+Enums share the type line when the complete indented line fits in 80 columns.
+Otherwise they start on a separate line.
+Empty description lines contain no generated indentation.
+Whitespace outside quotes separates clauses, including the final newline
+supplied by \fB|\fR\&.
+Whitespace inside quotes is preserved, including blank lines and trailing
+newlines.
+Both \fB|\fR and \fB|-\fR are accepted, as are existing DSL escapes.
+Inside literal scalars, colon-space and space-hash need no YAML protection;
+embedded quotes and literal backslashes still require DSL escapes.
+Single-line descriptions and plain \fB\&.$comment\fR values wrap at 80 columns.
+
+.EX
+rawArgs?: +Str[]
+  -"First line\\n
+  Second line"
+.EE
+
+.PP
+Unescaped double quotes delimit the string; embedded quotes must use \fB\\"\fR\&.
 A scalar consisting entirely of a YAML-quoted string is a literal value, not
 an annotation, because YAML does not preserve its original quote style.
 The obsolete trailing single-quoted description form is an error.
@@ -890,3 +931,25 @@ with guidance to use \fB\&.one\fR, \fB\&.any\fR, and \fB\&.all\fR\&.
 The former names \fB\&.titl\fR, \fB\&.just\fR, \fB\&.only\fR, \fB\&.mini\fR, and \fB\&.maxi\fR are rejected
 with replacement diagnostics.
 Their replacements are \fB\&.title\fR, \fB\&.const\fR, and \fB\&.range\fR\&.
+
+.SH Format clauses and aliases
+\fB+Type:format\fR attaches a format before list and nullable suffixes.
+For example, \fB+Int:int32[]\fR is an array of formatted integers, while
+\fB+Int[] format:custom\fR attaches the format to the array itself.
+A separate \fBformat:custom\fR clause can accompany any scalar DSL expression.
+Use \fBformat:"quoted value"\fR for empty values or values containing punctuation
+or whitespace that cannot appear in the shorthand.
+Shorthand formats accept letters, digits, underscores, dots, and hyphens.
+Duplicate formats on the same schema are rejected.
+
+.PP
+Preferred aliases are \fB+Int32\fR for \fB+Int:int32\fR, \fB+Int64\fR for \fB+Int:int64\fR,
+\fB+Float32\fR for \fB+Num:float\fR, and \fB+Float64\fR for \fB+Num:double\fR\&.
+These aliases add no bounds or implied OpenAPI declaration.
+Formats are preserved as strings, without validating their contents.
+
+.PP
+Generated scalars prefer aliases, then \fB+Type:format\fR, then a separate clause.
+Standard string formats therefore emit forms such as \fB+Str:email\fR\&.
+Existing \fB+JSON-Schema/email\fR and other recognized qualified forms remain
+accepted as input.

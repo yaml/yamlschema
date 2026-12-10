@@ -58,7 +58,7 @@ test::
   stdi: |
     {"$id":"https://example.com/device.schema.json","type":"object"}
   want: |
-    {".id":"https:\/\/example.com\/device.ysd.yaml",".open":true}
+    {".id":"https://example.com/device.ysd.yaml",".open":true}
 
 - name: id-is-first-in-canonical-output
   cmnd: bin/ysd -f ysd -t ysdc -

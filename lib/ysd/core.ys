@@ -491,16 +491,16 @@ defn emit-output(text output):
     say: text
 
 defn usage(msg):
-  data =: +{'type' 'yamlschema/usage'}
+  data =: +{'type' 'yamlschema/usage', 'message' msg}
   throw: ex-info(msg data)
 
 defn handle-usage-error(error):
-  err: "ysd: $(ex-message(error))\n"
+  err: "ysd: $(ex-data(error).message)\n"
   err: HELP
   exit: 2
 
 defn handle-schema-error(error):
-  err: "ysd: $(ex-message(error))\n"
+  err: "ysd: $(ex-data(error).message)\n"
   exit: 1
 
 defn handle-info-options(args):
@@ -541,7 +541,7 @@ defn upgrade():
   say: "Upgraded YAMLSchema from $branch"
 
 defn upgrade-command(*args):
-  result =: sh(args*)
+  result =: ipc/sh(args*)
   status =: process-result-value(result :exit)
   output =: process-result-value(result :out)
   error =: process-result-value(result :err)
@@ -556,7 +556,7 @@ defn upgrade-command(*args):
     err: error
 
 defn upgrade-command-output(*args):
-  result =: sh(args*)
+  result =: ipc/sh(args*)
   status =: process-result-value(result :exit)
   error =: process-result-value(result :err)
   when status != 0:
@@ -2259,7 +2259,7 @@ defn primary-block(token):
   cond:
     json-schema-format-type?(token):
       =>: +{'.type' '+Str', '.format' json-schema-format-name(token)}
-    FORMAT-ALIASES.has?(token):
+    contains?(FORMAT-ALIASES token):
       alias =: FORMAT-ALIASES.$token
       =>: +{'.type' alias.0, '.format' alias.1}
     formatted-type-token?(token):
@@ -2435,7 +2435,9 @@ defn type-symbol?(token):
       else:
         when token =~ /^\+[A-Z]/:
           name =: token.replace(/^\+/)
-          when-not BUILT-IN-TYPE-NAMES.has?(name) || FORMAT-ALIASES.has?(token):
+          known =: BUILT-IN-TYPE-NAMES.has?(name) ||
+            contains?(FORMAT-ALIASES token)
+          when-not known:
             usage: "unknown yamlschema built-in type: $token"
   =>: valid
 
@@ -3703,7 +3705,9 @@ defn warn-yamlschema-passthrough(value path='' root=true):
         then:
           keyword =: passthrough-keyword(key)
           child-path =: json-pointer-child(path keyword)
-          when unsupported-json-schema-keyword?(keyword):
+          unsupported =: (keyword != 'format') &&
+            unsupported-json-schema-keyword?(keyword)
+          when unsupported:
             warn-unsupported-json-schema-keyword: keyword child-path
           warn-json-schema-children: keyword child child-path
         else:

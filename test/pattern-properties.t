@@ -42,7 +42,7 @@ test::
     '/a: b/': +Int
     //foo//: +Bool
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["name"],"patternProperties":{"^x-":{},"^\\\/":{"$ref":"#\/$defs\/path"},"a: b":{"type":"integer"},"\/foo\/":{"type":"boolean"}},"$defs":{"path":{"type":"string"}},"properties":{"name":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["name"],"patternProperties":{"^x-":{},"^\\/":{"$ref":"#/$defs/path"},"a: b":{"type":"integer"},"/foo/":{"type":"boolean"}},"$defs":{"path":{"type":"string"}},"properties":{"name":{"type":"string"}}}
 
 - name: pattern-properties-roundtrip
   cmnd: bin/ysd -R -f jsc -
@@ -106,7 +106,7 @@ test::
       /^q-/: +Num
       +Str: +Any
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","required":["closed","local"],"patternProperties":{"^x-":{}},"properties":{"root":{"type":"string"},"closed":{"type":"object","additionalProperties":false,"patternProperties":{"^p-":{"type":"boolean"}},"properties":{"known":{"type":"integer"}}},"local":{"type":"object","patternProperties":{"^q-":{"type":"number"}}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["closed","local"],"patternProperties":{"^x-":{}},"properties":{"root":{"type":"string"},"closed":{"type":"object","additionalProperties":false,"patternProperties":{"^p-":{"type":"boolean"}},"properties":{"known":{"type":"integer"}}},"local":{"type":"object","patternProperties":{"^q-":{"type":"number"}}}}}
 
 - name: pattern-mapping-sizes
   cmnd: bin/ysd -f jsc -t ysd -
@@ -142,7 +142,7 @@ test::
       /^b/: +Any
 
     nested?:
-      .size: 0-3
+      .size: ?-3
       /^x/: +Any
       +Str: +Any
     /^r/: +Any
@@ -208,13 +208,13 @@ test::
     /^x-/: +Float
   want: |
     ysd: warning: +Float at /patternProperties/^x- exports as JSON Schema "number", which also accepts integers
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"patternProperties":{"^x-":{"type":"number"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"patternProperties":{"^x-":{"type":"number"}}}
 
 - name: reject-regex-key-need
   cmnd: |
     sh -c '
       bin/ysd -f ysd -t jsc - 2>&1 |
-        perl -ne "print if /regex keys/"
+        perl -ne "print if /^ysd: .*regex keys/"
     '
   stdi: |
     /^x-/: +Str :need(foo)
@@ -225,7 +225,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f ysd -t jsc - 2>&1 |
-        perl -ne "print if /branch keys/"
+        perl -ne "print if /^ysd: .*branch keys/"
     '
   stdi: |
     .keys:
@@ -239,7 +239,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f ysd -t jsc - 2>&1 |
-        perl -ne "print if /cannot mix/"
+        perl -ne "print if /^ysd: .*cannot mix/"
     '
   stdi: |
     .patternProperties:
@@ -252,7 +252,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f jsc -t ysd - 2>&1 |
-        perl -ne "print if /conflicts with regex/"
+        perl -ne "print if /^ysd: .*conflicts with regex/"
     '
   stdi: |
     {
@@ -266,7 +266,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f ysd -t jsc - 2>&1 |
-        perl -ne "print if /conflicts with regex/"
+        perl -ne "print if /^ysd: .*conflicts with regex/"
     '
   stdi: |
     /foo/?: +Str

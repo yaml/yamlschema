@@ -81,7 +81,7 @@ test::
   stdi: |
     .root: +Str
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"string"}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"string"}
 
 - name: explicit-true-additional-properties-roundtrip
   cmnd: bin/ysd -R -f jsc -

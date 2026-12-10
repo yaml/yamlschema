@@ -28,8 +28,8 @@ test::
     mixed:
       .type: +Any
       .enum:
-      - 'true'
-      - 'false'
+      - "true"
+      - "false"
       - true
       - false
 

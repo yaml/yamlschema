@@ -49,3 +49,11 @@ It was copied from openQA repository commit
 `29b45941f176882cb15c9d8e076154ad190c2efb`.
 The source is distributed under the
 [GNU General Public License version 2](https://github.com/os-autoinst/openQA/blob/29b45941f176882cb15c9d8e076154ad190c2efb/COPYING).
+
+`k0s.schema.json` describes the k0s `k0s.k0sproject.io/v1beta1`
+`ClusterConfig` resource.
+It was generated with:
+
+```bash
+k0s docs json-schema generate k0s.k0sproject.io/v1beta1 ClusterConfig
+```

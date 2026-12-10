@@ -18,10 +18,11 @@ test::
       .type: +Map{+Str}
       fixed?: +Str
   want: |
-    {"empty":{"+Str":"+Any"},"any":{"+Str":"+Any"},"explicit":{"+Str":"+Any"
-    },"strings":{".null":true,"+Str":"+Str"},"explicitStrings":{"+Str":"+Str
-    "},"custom":{"+Str":"+types\/value"},"many":{".list":{"+Str":"+Str"}},"h
-    ybrid":{"fixed?":"+Str","+Str":"+Str"}}
+    {"empty":{".open":false,"+Str":"+Any"},"any":{".open":false,"+Str":"+Any
+    "},"explicit":{".open":false,"+Str":"+Any"},"strings":{".open":false,".n
+    ull":true,"+Str":"+Str"},"explicitStrings":{".open":false,"+Str":"+Str"}
+    ,"custom":{".open":false,"+Str":"+types/value"},"many":{".list":{".open"
+    :false,"+Str":"+Str"}},"hybrid":{"fixed?":"+Str","+Str":"+Str"}}
 
 - name: open-map-modifiers
   cmnd: sh -c 'bin/ysd -t ysdc -J -C - | fold -w 72'
@@ -31,9 +32,10 @@ test::
     oneOrMany: +Map{}[$]
     described: +Map{} "Open values"
   want: |
-    {"nullable":{".null":true,"+Str":"+Any"},"many":{".list":{"+Str":"+Any"}
-    },"oneOrMany":{".list":{"+Str":"+Any"},".solo":true},"described":{".desc
-    ":"Open values","+Str":"+Any"}}
+    {"nullable":{".open":false,".null":true,"+Str":"+Any"},"many":{".list":{
+    ".open":false,"+Str":"+Any"}},"oneOrMany":{".list":{".open":false,"+Str"
+    :"+Any"},".solo":true},"described":{".desc":"Open values",".open":false,
+    "+Str":"+Any"}}
 
 - name: typed-map-to-json-schema
   cmnd: sh -c 'bin/ysd -t jsc -C - | fold -w 72'
@@ -48,15 +50,15 @@ test::
     custom: +Map{+flag}
     many: +Map{+Str}[]
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"o
-    bject","additionalProperties":false,"required":["empty","any","explicit"
-    ,"strings","explicitStrings","custom","many"],"$defs":{"flag":{"type":"b
-    oolean"}},"properties":{"empty":{"type":"object"},"any":{"type":"object"
-    },"explicit":{"type":"object"},"strings":{"type":"object","additionalPro
-    perties":{"type":"string"}},"explicitStrings":{"type":"object","addition
-    alProperties":{"type":"string"}},"custom":{"type":"object","additionalPr
-    operties":{"$ref":"#\/$defs\/flag"}},"many":{"type":"array","items":{"ty
-    pe":"object","additionalProperties":{"type":"string"}}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object
+    ","additionalProperties":false,"required":["empty","any","explicit","str
+    ings","explicitStrings","custom","many"],"$defs":{"flag":{"type":"boolea
+    n"}},"properties":{"empty":{"type":"object"},"any":{"type":"object"},"ex
+    plicit":{"type":"object"},"strings":{"type":"object","additionalProperti
+    es":{"type":"string"}},"explicitStrings":{"type":"object","additionalPro
+    perties":{"type":"string"}},"custom":{"type":"object","additionalPropert
+    ies":{"$ref":"#/$defs/flag"}},"many":{"type":"array","items":{"type":"ob
+    ject","additionalProperties":{"type":"string"}}}}}
 
 - name: json-schema-to-typed-maps
   cmnd: bin/ysd -t ysd -
@@ -206,8 +208,8 @@ test::
       value?: +Str
       valueFrom?: +Map{+Any}
   want: |
-    {"extraEnv?":{".list":{"name":"+Str","value?":"+Str","valueFrom?":{"+Str
-    ":"+Any"}},".size":[1,10],".solo":true,".uniq":true}}
+    {"extraEnv?":{".list":{"name":"+Str","value?":"+Str","valueFrom?":{".ope
+    n":false,"+Str":"+Any"}},".size":[1,10],".solo":true,".uniq":true}}
 
 - name: old-shaped-map-marker-normalizes-away
   cmnd: bin/ysd -t ysdc -J -
@@ -289,7 +291,7 @@ test::
   stdi: |
     startup?: +Map{+Any}~
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"properties":{"startup":{"type":["object","null"]}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"startup":{"type":["object","null"]}}}
 
 - name: reserved-str-definition-collision
   cmnd: |

@@ -19,8 +19,8 @@ test::
     {"one":{".one":["+Str","+Int"]},"any":{".any":["+foo","+bar"]},"all":{".
     all":["+foo","+bar"]},"composed":{".type":"+base",".all":["+constraint",
     "+other"]},"not-one":{".not":"+foo"},"not-many":{".not":{".any":["+Str",
-    "+Int"]}},"namespaced":{".any":["+net\/port","+contact\/email"]},"values
-    ":{".list":{".any":["+foo","+bar"]}}}
+    "+Int"]}},"namespaced":{".any":["+net/port","+contact/email"]},"values":
+    {".list":{".any":["+foo","+bar"]}}}
 
 - name: compact-combinators-to-json-schema
   cmnd: bin/ysd -t jsc -
@@ -306,7 +306,7 @@ test::
       .desc: Component
       local?: +Int
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","$defs":{"base":{"type":"object","properties":{"shared":{"type":"string"}}}},"properties":{"component":{"description":"Component","type":"object","$ref":"#\/$defs\/base","properties":{"local":{"type":"integer"}}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","$defs":{"base":{"type":"object","properties":{"shared":{"type":"string"}}}},"properties":{"component":{"description":"Component","type":"object","$ref":"#/$defs/base","properties":{"local":{"type":"integer"}}}}}
 
 - name: primitive-any-is-json-type-union
   cmnd: bin/ysd -t jsc -C -
@@ -314,7 +314,7 @@ test::
     value: +Any(+Str,+Int)
     nullable: +Any(+Str,+Int)~
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["value","nullable"],"properties":{"value":{"type":["string","integer"]},"nullable":{"type":["string","integer","null"]}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["value","nullable"],"properties":{"value":{"type":["string","integer"]},"nullable":{"type":["string","integer","null"]}}}
 
 - name: json-type-union-to-compact-any
   cmnd: bin/ysd -t ysd -
@@ -372,12 +372,12 @@ test::
     negative:
       .not: +Str ~"x"
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"o
-    bject","additionalProperties":false,"required":["choice","negative"],"pr
-    operties":{"choice":{"oneOf":[{"type":"string","minLength":1},{"type":"o
-    bject","additionalProperties":false,"required":["name"],"properties":{"n
-    ame":{"type":"string"}}}]},"negative":{"not":{"type":"string","pattern":
-    "^x$"}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object
+    ","additionalProperties":false,"required":["choice","negative"],"propert
+    ies":{"choice":{"oneOf":[{"type":"string","minLength":1},{"type":"object
+    ","additionalProperties":false,"required":["name"],"properties":{"name":
+    {"type":"string"}}}]},"negative":{"not":{"type":"string","pattern":"^x$"
+    }}}}
 
 - name: combinator-arity-errors
   cmnd: |
@@ -436,10 +436,9 @@ test::
   stdi: |
     value: +base +constraint
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"o
-    bject","additionalProperties":false,"required":["value"],"properties":{"
-    value":{"$ref":"#\/$defs\/base","allOf":[{"$ref":"#\/$defs\/constraint"}
-    ]}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object
+    ","additionalProperties":false,"required":["value"],"properties":{"value
+    ":{"$ref":"#/$defs/base","allOf":[{"$ref":"#/$defs/constraint"}]}}}
 
 - name: explicit-combinator-empty-error
   cmnd: |
@@ -454,9 +453,9 @@ test::
   cmnd: |
     sh -c '
       printf "bad:\n  .pick:\n  - +Str\n  - +Int\n" |
-        bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p
+        bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"
       printf "bad: pick:x\n" |
-        bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p
+        bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"
     '
   want: |
     ysd: unsupported yamlschema directive: .pick; use .one
@@ -468,12 +467,12 @@ test::
       for pair in ".oneof .one" ".anyof .any" ".allof .all"; do
         set -- $pair
         printf "bad:\n  %s: []\n" "$1" |
-          bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p
+          bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"
       done
       for pair in "oneof one" "anyof any" "allof all"; do
         set -- $pair
         printf "bad: %s:x\n" "$1" |
-          bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p
+          bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"
       done
     '
   want: |

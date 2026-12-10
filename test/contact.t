@@ -38,10 +38,10 @@ test::
     # Converted from JSON Schema
     .open: true
 
-    +phone: +Str ~"{plus}?[0-9\s\-()]{7,20}"
+    +phone: +Str ~"{plus}?[0-9\\s\\-()]{7,20}"
 
     name: +Str
-    email?: +Str ~"\S+@\S+"
+    email?: +Str ~"\\S+@\\S+"
     phone: +phone
     phone2?: +phone
     address:

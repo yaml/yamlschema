@@ -27,7 +27,7 @@ test::
           .type: +Str
           .enum:
           - x
-          - y
+          - z
   want: |
     first:
       .type: +Str
@@ -43,7 +43,7 @@ test::
       child:
         leaf:
           .type: +Str
-          .enum: [x, y]
+          .enum: [x, z]
 
 - name: flow-enums-preserve-scalar-types
   cmnd: bin/ysd -f ysdc -t ysdc -
@@ -62,7 +62,7 @@ test::
   want: |
     native:
       .type: +Any
-      .enum: [plain, has space, 'true', true, 'null', null, 12, 1.5]
+      .enum: [plain, has space, "true", true, "null", null, 12, 1.5]
 
 - name: flow-enums-quote-flow-punctuation
   cmnd: bin/ysd -f ysdc -t ysdc -
@@ -90,7 +90,7 @@ test::
       .enum:
       - - a
         - b
-      - x: y
+      - x: z
     empty-collections:
       .type: +Any
       .enum:
@@ -109,7 +109,7 @@ test::
       .enum:
       - - a
         - b
-      - x: y
+      - x: z
     empty-collections:
       .type: +Any
       .enum:
@@ -223,7 +223,7 @@ test::
   cmnd: |
     sh -c '
       bin/ysd -f ysdc -t ysdc - |
-        ys -e "data =: IN:read:yaml/load" \
+        ys -e "data =: clojure::core/slurp(IN):yaml/load" \
           -e "say: json/dump(data.values.get(\".enum\"))"
     '
   stdi: |

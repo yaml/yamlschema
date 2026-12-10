@@ -284,3 +284,23 @@ Maximum-only size bounds can be written as `.size: [null, 255]`.
 The null lower bound means the minimum is absent, rather than zero.
 This form applies to arrays, strings, and mappings.
 An explicit `0-255` size still exports a minimum of zero.
+
+## Releasing
+
+From a clean `main` checkout containing the changes to release, run:
+
+```bash
+make release v=0.2.0 a=1
+```
+
+`v` selects the version; `VERSION=0.2.0` is also supported.
+`a=1` skips the release notes editor and confirmation prompt.
+Omit it to review the generated release notes interactively.
+The command bumps the version and changelog, regenerates manuals, commits,
+runs tests, builds and checks release archives, tags and pushes the release,
+creates the GitHub release, and publishes the website.
+The GitHub release triggers Python package publication.
+Publishing requires Git and GitHub write access and the configured PyPI token
+in `~/.yaml-publish-secrets`.
+Validation failures stop publication; rerun the same command to resume a
+prepared release.

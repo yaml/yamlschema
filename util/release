@@ -298,7 +298,7 @@ preflight_new_release() {
 
 create_release_commit() {
   local changed
-  RELEASE_EDIT=0 RELEASE_CONFIRM=0 prepare
+  prepare
   make update
   changed=$(git diff --name-only | sort)
   release_changes_ready "$changed" || {

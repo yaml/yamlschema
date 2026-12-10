@@ -33,6 +33,7 @@ test::
     topologySpreadConstraints?:
       .list: +Any
     labels?:
+      .open: false
       +Str: +Str
     annotated?:
       .desc: Kept explicit
@@ -57,9 +58,9 @@ test::
     sh -c '
       input="foo: +Str"
       printf "%s\n" "$input" | bin/ysd -t jsc -C - |
-        ys -e "say: IN:read:json/load.type"
+        ys -e "say: clojure::core/slurp(IN):json/load.type"
       printf "%s\n" "$input" | bin/ysd -t jsc -Y - |
-        ys -e "say: IN:read:yaml/load.type"
+        ys -e "say: clojure::core/slurp(IN):yaml/load.type"
     '
   want: |
     object
@@ -74,14 +75,14 @@ test::
       json_schema="{\"properties\":{\"foo\":{\"type\":\"string\"}}}"
       for input in "$dsl" "{\"foo\":\"+Str\"}"; do
         printf "%s\n" "$input" | bin/ysd -f ysd -t jsc -C - |
-          ys -e "say: IN:read:json/load.type"
+          ys -e "say: clojure::core/slurp(IN):json/load.type"
       done
       printf "%b\n" "$canonical_yaml" |
         bin/ysd -f ysdc -t jsc -C - |
-          ys -e "say: IN:read:json/load.type"
+          ys -e "say: clojure::core/slurp(IN):json/load.type"
       printf "%s\n" "$canonical_json" |
         bin/ysd -f ysdc -t jsc -C - |
-          ys -e "say: IN:read:json/load.type"
+          ys -e "say: clojure::core/slurp(IN):json/load.type"
       for input in "$json_schema" "properties: {foo: {type: string}}"; do
         printf "%s\n" "$input" |
           bin/ysd -f jsc -t ysdc -J -C - |
@@ -143,10 +144,10 @@ test::
       rm -r "$dir"
     '
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["foo"],"properties":{"foo":{"type":"string"}}}
 
 - name: normalization-preserves-json-schema-serialization
   cmnd: |
@@ -200,7 +201,7 @@ test::
         in.ysdc.yaml in.ysdc.json
       do
         bin/ysd -C "$dir/$file" |
-          ys -e "say: IN:read:json/load.properties.foo.type"
+          ys -e "say: clojure::core/slurp(IN):json/load.properties.foo.type"
       done
       for file in in.schema.json in.schema.json.yaml \
         in.schema.yaml in.schema.yml
@@ -330,12 +331,12 @@ test::
         bin/ysd -f ysdc -t jsc -C - | fold -w 72
     '
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"o
-    bject","additionalProperties":false,"required":["foo"],"properties":{"fo
-    o":{"type":"string"}}}
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"o
-    bject","additionalProperties":false,"required":["foo"],"properties":{"fo
-    o":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object
+    ","additionalProperties":false,"required":["foo"],"properties":{"foo":{"
+    type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object
+    ","additionalProperties":false,"required":["foo"],"properties":{"foo":{"
+    type":"string"}}}
 
 - name: canonical-like-input
   cmnd: |
@@ -343,13 +344,13 @@ test::
       input="foo:\n  .like: /a.*b/"
       printf "%b\n" "$input" | bin/ysd -f ysdc -t ysdc -J -C -
       printf "%b\n" "$input" | bin/ysd -f ysdc -t jsc -C - |
-        ys -e "say: IN:read:json/load.properties.foo.pattern"
+        ys -e "say: clojure::core/slurp(IN):json/load.properties.foo.pattern"
       printf "%s\n" "{\"foo\":{\".like\":\"^x$\"}}" |
         bin/ysd -f ysdc -t jsc -C - |
-        ys -e "say: IN:read:json/load.properties.foo.pattern"
+        ys -e "say: clojure::core/slurp(IN):json/load.properties.foo.pattern"
     '
   want: |
-    {"foo":{".type":"+Str",".like":"\/a.*b\/"}}
+    {"foo":{".type":"+Str",".like":"/a.*b/"}}
     /a.*b/
     ^x$
 
@@ -389,7 +390,7 @@ test::
       dir=$(mktemp -d)
       printf "foo?: +Str\n" > "$dir/in.ysd.yaml"
       bin/ysd -t jsc -C "$dir/in.ysd.yaml" |
-        ys -e "say: IN:read:json/load.properties.foo.type"
+        ys -e "say: clojure::core/slurp(IN):json/load.properties.foo.type"
       rm -r "$dir"
     '
   want: |

@@ -15,6 +15,24 @@ include $M/yamlscript.mk
 include $M/clean.mk
 include $M/shell.mk
 
+# v is the short version argument for release targets.
+ifneq (,$(filter release release-prep release-dist release-smoke,$(MAKECMDGOALS)))
+ifeq (command line,$(origin v))
+ifeq (command line,$(origin VERSION))
+ifneq ($(v),$(VERSION))
+$(error v and VERSION must match)
+endif
+else
+VERSION := $(v)
+endif
+endif
+endif
+RELEASE-VERSION = $(strip $(if \
+  $(filter command line,$(origin VERSION) $(origin v)),\
+  $(VERSION),$(error VERSION or v is required on the command line)))
+
+RELEASE_EDIT ?= 1
+RELEASE_CONFIRM ?= 1
 RELEASE := $(CURDIR)/util/release
 RELEASE-DIST := $(CURDIR)/util/release-dist
 DIST := $(CURDIR)/dist
@@ -108,6 +126,8 @@ test-native-order: build
 	  www/docs/assets/editor/examples/health-record.schema.json
 	./ysd -Rq -f jsc \
 	  www/docs/assets/editor/examples/openapi-3-schema.schema.json
+	./ysd -Rq -f jsc \
+	  www/docs/assets/editor/examples/k0s.schema.json
 
 test-version: $(YS)
 	test "$$(bin/ysd --version)" = 'ysd $(YSD-VERSION)'
@@ -196,16 +216,15 @@ man:
 
 update: man
 
-release-prep: $(PERL)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
-	$Q PERL='$(PERL)' '$(RELEASE)' prepare '$(VERSION)'
+release-prep: $(PERL) $(YS)
+	$Q PERL='$(PERL)' YS='$(YS)' \
+	  RELEASE_EDIT='$(if $(filter 1,$a),0,$(RELEASE_EDIT))' \
+	  RELEASE_CONFIRM='$(if $(filter 1,$a),0,$(RELEASE_CONFIRM))' \
+	  '$(RELEASE)' prepare '$(RELEASE-VERSION)'
 
 release-dist: $(YSD-CLI-SOURCE) $(GLOAT) $(PERL)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
 	$Q PERL='$(PERL)' '$(RELEASE-DIST)' \
-	  '$(VERSION)' '$(GLOAT)' '$(CURDIR)' \
+	  '$(RELEASE-VERSION)' '$(GLOAT)' '$(CURDIR)' \
 	  '$(DIST)' '$(RELEASE-BUILD)' '$(YSD-VERSION)'
 
 release-smoke: release-dist $(NODE)
@@ -236,11 +255,11 @@ release-smoke: release-dist $(NODE)
 	cd '$(DIST)' && sha256sum -c ysd-checksums.txt
 
 release: $(GH) $(PERL) $(YS)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
-	$Q RELEASE_BRANCH='$(RELEASE_BRANCH)' \
+	$Q RELEASE_EDIT='$(if $(filter 1,$a),0,$(RELEASE_EDIT))' \
+	  RELEASE_CONFIRM='$(if $(filter 1,$a),0,$(RELEASE_CONFIRM))' \
+	  RELEASE_BRANCH='$(RELEASE_BRANCH)' \
 	  PERL='$(PERL)' YS='$(YS)' GH='$(GH)' \
-	  '$(RELEASE)' release '$(VERSION)'
+	  '$(RELEASE)' release '$(RELEASE-VERSION)'
 
 MAKES-CLEAN += \
   .cache/man-test .cache/release \

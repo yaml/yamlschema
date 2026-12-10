@@ -26,7 +26,7 @@ test::
     negative: +Int ==-1
 
 - name: negative-const-remains-unambiguous
-  cmnd: bin/ysd -t jsc -
+  cmnd: bin/ysd -f ysd -t jsc -
   stdi: |
     x: -1
   want: |

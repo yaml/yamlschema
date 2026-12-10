@@ -37,7 +37,7 @@ test::
     }
 
 - name: inferred-types-and-const
-  cmnd: bin/ysd -t ysdc -J -
+  cmnd: bin/ysd -f ysd -t ysdc -J -
   stdi: |
     pattern: ~~"a.*b"
     numbers: +Int [1,2,3]
@@ -84,7 +84,7 @@ test::
     }
 
 - name: pattern-forms-and-size
-  cmnd: bin/ysd -t ysdc -J -
+  cmnd: bin/ysd -f ysd -t ysdc -J -
   stdi: |
     url: ~"https?://.*" 1+
     spaced: ~"a b" 2-4
@@ -164,6 +164,7 @@ test::
         ]
       },
       "exact?": {
+        ".open": false,
         ".size": [
           10,
           10
@@ -422,7 +423,7 @@ test::
       .type: +Str
       .need: [bar]
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["foo"],"dependentRequired":{"foo":["bar"]},"properties":{"foo":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["foo"],"dependentRequired":{"foo":["bar"]},"properties":{"foo":{"type":"string"}}}
 
 - name: reject-list-directive
   cmnd: |
@@ -444,9 +445,9 @@ test::
       printf "foo: +Any item:+Str\n" |
         bin/ysd -t ysdc -C - 2>&1 | sed -n 1p
       printf "foo:\n  .type: +Str[]\n" |
-        bin/ysd -f ysdc -t jsc -C - 2>&1 | sed -n 1p
+        bin/ysd -f ysdc -t jsc -C - 2>&1 | perl -ne "print if $. == 1"
       printf "foo:\n  .any[]: [+Str, +Int]\n" |
-        bin/ysd -f ysdc -t jsc -C - 2>&1 | sed -n 1p
+        bin/ysd -f ysdc -t jsc -C - 2>&1 | perl -ne "print if $. == 1"
     '
   want: |
     ysd: unsupported yamlschema directive: .item; use .list
@@ -478,7 +479,7 @@ test::
 
 - name: reject-slash-regex-syntax
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: /a/
   want: |
@@ -486,7 +487,7 @@ test::
 
 - name: reject-slash-in-regex-literal
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: /a/b/
   want: |
@@ -494,7 +495,7 @@ test::
 
 - name: reject-pipe-enum
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: debug|info
   want: |
@@ -502,7 +503,7 @@ test::
 
 - name: reject-compact-enum-without-base
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: enum:[debug,info]
   want: |
@@ -518,7 +519,7 @@ test::
 
 - name: reject-quote-in-labeled-pattern
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: match:"a"b"
   want: |
@@ -526,7 +527,7 @@ test::
 
 - name: reject-quote-in-compact-match
   cmnd: |
-    sh -c 'bin/ysd -t ysdc -J -C - 2>&1 | sed -n 1p'
+    sh -c 'bin/ysd -f ysd -t ysdc -J -C - 2>&1 | perl -ne "print if $. == 1"'
   stdi: |
     foo: ~"a"b"
   want: |
@@ -580,7 +581,7 @@ test::
     {"short":{".type":"+Str",".const":"User"},"quoted":{".type":"+Str",".const":"foo bar"},"plus":{".type":"+Str",".const":"+Map("},"labeled":{".type":"+Str",".const":"foo bar"},"default":{".type":"+Str",".init":"User"},"enum-marked":{".type":"+Str",".enum":["User"],".init":"User"},"enum-default":{".type":"+Str",".enum":["User"],".init":"User"}}
 
 - name: labeled-clauses-in-arbitrary-order
-  cmnd: bin/ysd -t ysdc -J -C -
+  cmnd: bin/ysd -f ysd -t ysdc -J -C -
   stdi: |
     string: desc:"Words" size:1-3 ~"a b" title:"Title" init:x type:+Str
     search: ~~"a/b c" type:+Str
@@ -589,7 +590,7 @@ test::
     alternate: also:former type:+Str
     choice: enum:[a,b c] type:+Str
   want: |
-    {"string":{".title":"Title",".desc":"Words",".type":"+Str",".like":"^a b$",".size":[1,3],".init":"x"},"search":{".type":"+Str",".like":"a\/b c"},"number":{".type":"+Int",".range":[1,10]},"sequence":{".list":"+Str",".size":[1],".solo":true,".uniq":true,".null":true},"alternate":{".type":"+Str",".also":"former"},"choice":{".type":"+Str",".enum":["a","b c"]}}
+    {"string":{".title":"Title",".desc":"Words",".type":"+Str",".like":"^a b$",".size":[1,3],".init":"x"},"search":{".type":"+Str",".like":"a/b c"},"number":{".type":"+Int",".range":[1,10]},"sequence":{".list":"+Str",".size":[1],".solo":true,".uniq":true,".null":true},"alternate":{".type":"+Str",".also":"former"},"choice":{".type":"+Str",".enum":["a","b c"]}}
 
 - name: reject-renamed-dsl-keywords
   cmnd: |

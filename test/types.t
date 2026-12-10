@@ -11,10 +11,10 @@ test::
       "properties": {
         "s": {"type": "string"},
         "i": {"type": "integer"},
-        "n": {"type": "number"},
+        "num": {"type": "number"},
         "b": {"type": "boolean"}
       },
-      "required": ["s", "i", "n", "b"]
+      "required": ["s", "i", "num", "b"]
     }
   want: |
     # Converted from JSON Schema
@@ -22,7 +22,7 @@ test::
 
     s: +Str
     i: +Int
-    n: +Num
+    num: +Num
     b: +Bool
 
 - name: nullable-pattern
@@ -42,7 +42,7 @@ test::
     # Converted from JSON Schema
     .open: true
 
-    testsuite?: +Str~ ~"[\p{Word} _*.+-]+" -"Optional test suite name"
+    testsuite?: +Str~ ~"[\\p{Word} _*.+-]+" -"Optional test suite name"
 
 - name: unconstrained-and-closed-schemas
   cmnd: bin/ysd -f jsc -t ysd -
@@ -61,7 +61,8 @@ test::
   want: |
     # Converted from JSON Schema
     anything?: +Any
-    closed?: {}
+    closed?:
+      .open: false
 
 - name: unconstrained-schema-roundtrip
   cmnd: bin/ysd -R -f jsc -
@@ -93,7 +94,7 @@ test::
     .root: +Not(+Any)
 
 - name: yaml-number-inference
-  cmnd: bin/ysd -t ysdc -J -C -
+  cmnd: bin/ysd -f ysd -t ysdc -J -C -
   stdi: |
     float: 1.5
     float-enum:
@@ -140,7 +141,7 @@ test::
     ysd: warning: +Float at /properties/floats/items exports as JSON Schema "number", which also accepts integers
     ysd: warning: +Float at /properties/choice/oneOf/1 exports as JSON Schema "number", which also accepts integers
     ysd: warning: +Float at /properties/nested/properties/reading exports as JSON Schema "number", which also accepts integers
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["number","float","floats","choice","nested"],"$defs":{"measurement":{"type":"number"}},"properties":{"number":{"type":"number"},"float":{"type":"number"},"floats":{"type":"array","items":{"type":"number"}},"choice":{"oneOf":[{"type":"integer"},{"type":"number"}]},"nested":{"type":"object","additionalProperties":false,"properties":{"reading":{"type":"number"}}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["number","float","floats","choice","nested"],"$defs":{"measurement":{"type":"number"}},"properties":{"number":{"type":"number"},"float":{"type":"number"},"floats":{"type":"array","items":{"type":"number"}},"choice":{"oneOf":[{"type":"integer"},{"type":"number"}]},"nested":{"type":"object","additionalProperties":false,"properties":{"reading":{"type":"number"}}}}}
 
 - name: reject-unknown-capitalized-type-references
   cmnd: |

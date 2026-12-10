@@ -33,19 +33,15 @@ test::
     # Converted from JSON Schema
     .open: true
 
-    email: +Str ~"\S+@\S+"
+    email: +Str ~"\\S+@\\S+"
     zip: +Str ~"{digit}{5}"
     externalURL: +Str ~"https?://.*" 1+ -"External URL for Harbor"
     spaced: +Str ~"a b"
-    quoted:
-      .type: +Str
-      .match: a "b
+    quoted: +Str ~"a \"b"
     simpleFind: +Str ~~"{upper}{lower}+"
     slashFind: +Str ~~"foo/bar"
     spacedFind: +Str ~~"foo bar"
-    quotedFind:
-      .type: +Str
-      .find: foo "bar
+    quotedFind: +Str ~~"foo \"bar"
 
 - name: digit-pattern-normalization-roundtrip
   cmnd: sh -c 'bin/ysd -Rq -f jsc - && echo OK'

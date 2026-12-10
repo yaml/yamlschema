@@ -485,10 +485,10 @@ for (const operation of [
   const result = globalThis.gloat.exports[operation](strictInput);
   const typedRule = operation === 'json-schema-to-ysd-strict'
     ? '+Map{+Str}'
-    : '+Str: +Str';
+    : 'typed?:\n  .open: false\n  +Str: +Str';
   if (
     !result.ok ||
-    result.value.includes('.open:') ||
+    result.value.includes('.open: true') ||
     result.value.includes('+Str: +Any') ||
     result.value.includes('+Map{}') ||
     result.value.includes('+Map{+Any}') ||
@@ -512,8 +512,9 @@ if (!strictYSDCJSON.ok) {
 const strictYSDCData = JSON.parse(strictYSDCJSON.value);
 const strictYSDCText = JSON.stringify(strictYSDCData);
 if (
-  strictYSDCText.includes('".open"') ||
+  strictYSDCText.includes('".open":true') ||
   strictYSDCText.includes('"+Str":"+Any"') ||
+  strictYSDCData['typed?']?.['.open'] !== false ||
   strictYSDCData['typed?']?.['+Str'] !== '+Str'
 ) {
   throw new Error(`invalid strict JSON .ysdc: ${strictYSDCJSON.value}`);
@@ -1128,6 +1129,7 @@ const exampleFiles = [
   'geographical-location',
   'health-record',
   'job-posting',
+  'k0s',
   'movie',
   'user-profile',
   'ansible-builder',
@@ -1664,7 +1666,9 @@ for (const name of exampleFiles) {
   }
   const dialect = name === 'openapi-3-schema'
     ? 'http://json-schema.org/draft-04/schema#'
-    : 'https://json-schema.org/draft/2020-12/schema';
+    : name === 'k0s'
+      ? 'http://json-schema.org/draft-07/schema#'
+      : 'https://json-schema.org/draft/2020-12/schema';
   if (!yamlExampleFiles.has(name) && schema.$schema &&
       schema.$schema !== dialect) {
     throw new Error(`${name} has the wrong JSON Schema dialect`);
@@ -1680,6 +1684,15 @@ for (const name of exampleFiles) {
   ](text);
   if (!roundtrip.ok || typeof roundtrip.value !== 'boolean') {
     throw new Error(`${name} roundtrip check failed: ${JSON.stringify(
+      roundtrip,
+    )}`);
+  }
+  if (name === 'k0s' && (
+    roundtrip.value !== true ||
+    !converted.value.includes('+Int32') ||
+    !schema.properties.spec.properties.network
+  )) {
+    throw new Error(`k0s ClusterConfig did not roundtrip: ${JSON.stringify(
       roundtrip,
     )}`);
   }
@@ -1719,7 +1732,7 @@ for (const name of exampleFiles) {
         '/^\\.[a-z0-9_]+$/: +Map{} ' +
         '-"Definitions that can be re-used"',
       ) ||
-      !converted.value.includes('+Str~ ~"[\\p{Word} _*.+-]+"')
+      !converted.value.includes('+Str~ ~"[\\\\p{Word} _*.+-]+"')
     ) {
       throw new Error('openQA Job Templates schema is incorrect');
     }

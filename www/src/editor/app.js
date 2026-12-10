@@ -90,6 +90,7 @@ const sampleSources = {
     },
     'health-record': {url: assetURL('examples/health-record.schema.json')},
     'job-posting': {url: assetURL('examples/job-posting.schema.json')},
+    k0s: {url: assetURL('examples/k0s.schema.json')},
     movie: {url: assetURL('examples/movie.schema.json')},
     'user-profile': {url: assetURL('examples/user-profile.schema.json')},
     'ansible-builder': {

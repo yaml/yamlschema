@@ -25,7 +25,7 @@ test::
 
     +port: +Int 1..65535
 
-    +email: +Str ~"\S+@\S+"
+    +email: +Str ~"\\S+@\\S+"
 
     host: +Str
     port: +port
@@ -53,7 +53,7 @@ test::
 
     +port: +Int 1..65535
 
-    +email: +Str ~"\S+@\S+"
+    +email: +Str ~"\\S+@\\S+"
 
     host: +Str
     port: +port
@@ -90,7 +90,7 @@ test::
     pointer?: +Ref(#/properties/name)
     array?: +Ref(#ProductSchema)[]
     empty?:
-      .xref: ''
+      .xref: ""
     unsafe?:
       .xref: https://example.com/a)b schema.json
     annotated?: +Ref(https://x.io/p.json) -"External profile"

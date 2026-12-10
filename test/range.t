@@ -190,7 +190,7 @@ test::
       .xmin: true
       .xmax: true
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["lower","upper","both"],"properties":{"lower":{"type":"number","minimum":0,"exclusiveMinimum":true},"upper":{"type":"number","maximum":10,"exclusiveMaximum":true},"both":{"type":"number","minimum":0,"maximum":10,"exclusiveMaximum":true,"exclusiveMinimum":true}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["lower","upper","both"],"properties":{"lower":{"type":"number","minimum":0,"exclusiveMinimum":true},"upper":{"type":"number","maximum":10,"exclusiveMaximum":true},"both":{"type":"number","minimum":0,"maximum":10,"exclusiveMaximum":true,"exclusiveMinimum":true}}}
 
 - name: exclusive-range-validation-errors
   cmnd: |
@@ -203,7 +203,7 @@ test::
         "bad:\n  .type: +Num\n  .xmin: true" \
         "bad:\n  .type: +Num\n  .range: [0]\n  .xmin: false"; do
         printf "%b\n" "$input" |
-          bin/ysd -t ysdc -J -C - 2>&1 |
+          bin/ysd -f ysd -t ysdc -J -C - 2>&1 |
           perl -ne "print if \$. == 1"
       done
     '

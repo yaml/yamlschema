@@ -265,7 +265,7 @@ test::
 - name: schema-errors-omit-usage
   cmnd: |
     sh -c '
-      output=$(bin/ysd - --to jsc 2>&1)
+      output=$(bin/ysd -f ysd - --to jsc 2>&1)
       status=$?
       printf "%s\nstatus=%s\n" "$output" "$status"
     '
@@ -283,7 +283,7 @@ test::
       "definitions": {"thing": {"type": "string"}}
     }
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","$defs":{"thing":{"type":"string"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","$defs":{"thing":{"type":"string"}}}
 
 - name: norm-yaml
   cmnd: bin/ysd -NY -f jsc
@@ -341,7 +341,7 @@ test::
       }
     }
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","properties":{"open":{"type":"object"},"empty":{"type":"object"},"closed":{"type":"object","additionalProperties":false},"typed":{"type":"object","additionalProperties":{"type":"string"}},"data":{"default":{"additionalProperties":true,"definitions":{"x":{"type":"string"}},"$ref":"#\/definitions\/x"}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"open":{"type":"object"},"empty":{"type":"object"},"closed":{"type":"object","additionalProperties":false},"typed":{"type":"object","additionalProperties":{"type":"string"}},"data":{"default":{"additionalProperties":true,"definitions":{"x":{"type":"string"}},"$ref":"#/definitions/x"}}}}
 
 - name: norm-adds-inferred-shape-and-enum-types
   cmnd: bin/ysd -NC
@@ -366,7 +366,7 @@ test::
       }
     }
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","properties":{"shape":{"type":"object","properties":{"x":{}}},"pattern":{"type":"object","patternProperties":{"^x":{}}},"string":{"type":"string","enum":["x"]},"boolean":{"type":"boolean","enum":[true]},"integer":{"type":"integer","enum":[1]},"number":{"type":"number","enum":[1,2.5]},"null":{"type":"null","enum":[null]},"mixed":{"enum":["x",true]},"empty":{"enum":[]},"typed":{"type":"string","enum":["x"]},"other":{"minLength":1},"conflict":{"enum":["x"],"properties":{"x":{}}}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"shape":{"type":"object","properties":{"x":{}}},"pattern":{"type":"object","patternProperties":{"^x":{}}},"string":{"type":"string","enum":["x"]},"boolean":{"type":"boolean","enum":[true]},"integer":{"type":"integer","enum":[1]},"number":{"type":"number","enum":[1,2.5]},"null":{"type":"null","enum":[null]},"mixed":{"enum":["x",true]},"empty":{"enum":[]},"typed":{"type":"string","enum":["x"]},"other":{"minLength":1},"conflict":{"enum":["x"],"properties":{"x":{}}}}}
 
 - name: norm-canonicalizes-single-ref-allof
   cmnd: bin/ysd -NC
@@ -387,7 +387,7 @@ test::
       }
     }
   want: |
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","$defs":{"base":{"type":"object"}},"properties":{"inherited":{"type":"object","$ref":"#\/$defs\/base","properties":{"local":{"type":"integer"}}},"rich":{"allOf":[{"title":"Branch","$ref":"#\/$defs\/base"}]}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","$defs":{"base":{"type":"object"}},"properties":{"inherited":{"type":"object","$ref":"#/$defs/base","properties":{"local":{"type":"integer"}}},"rich":{"allOf":[{"title":"Branch","$ref":"#/$defs/base"}]}}}
 
 - name: norm-warns-for-float-export
   cmnd: sh -c 'bin/ysd -f ysd -NC - 2>&1'
@@ -395,7 +395,7 @@ test::
     precise: +Float
   want: |
     ysd: warning: +Float at /properties/precise exports as JSON Schema "number", which also accepts integers
-    {"$schema":"https:\/\/json-schema.org\/draft\/2020-12\/schema","type":"object","additionalProperties":false,"required":["precise"],"properties":{"precise":{"type":"number"}}}
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["precise"],"properties":{"precise":{"type":"number"}}}
 
 - name: roundtrip-match
   cmnd: bin/ysd --roundtrip -f jsc -

@@ -4,6 +4,10 @@
 
 set -euo pipefail
 
+# Fixture commands must not inherit the caller's release arguments.
+export MAKEFLAGS='' MAKEOVERRIDES=''
+unset a v VERSION RELEASE_EDIT RELEASE_CONFIRM
+
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 release="$top/util/release"
 perl=${PERL:?PERL is required}
@@ -70,6 +74,7 @@ run_release() {
   (
     cd "$repo"
     PATH="$fake_bin:$PATH" \
+      RELEASE_EDIT=0 RELEASE_CONFIRM=0 \
       PERL="$perl" \
       YS="$YS" \
       MAKE_LOG="$make_log" \
@@ -92,6 +97,20 @@ expect_failure() {
 
 expect_failure invalid-version \
   env PERL="$perl" YS="$YS" "$release" release invalid
+# Exercise the public Make arguments without publishing anything.
+make -C "$top" --no-print-directory -n release v=0.2.0 a=1 \
+  > "$temporary/short-args"
+grep -Fq "release '0.2.0'" "$temporary/short-args"
+grep -Fq "RELEASE_EDIT='0'" "$temporary/short-args"
+grep -Fq "RELEASE_CONFIRM='0'" "$temporary/short-args"
+make -C "$top" --no-print-directory -n release VERSION=0.2.0 \
+  > "$temporary/long-args"
+grep -Fq "release '0.2.0'" "$temporary/long-args"
+grep -Fq "RELEASE_CONFIRM='1'" "$temporary/long-args"
+expect_failure conflicting-version \
+  make -C "$top" -n release v=0.2.0 VERSION=0.1.13
+expect_failure missing-version make -C "$top" -n release
+
 expect_failure validation-stop run_release
 
 expected=$(printf '%s\n' update clean test)
