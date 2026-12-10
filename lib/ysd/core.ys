@@ -1975,7 +1975,7 @@ defn dsl-escaped-end?(text):
   text =~: /(?:^|[^\\])(?:\\\\)*\\$/
 
 defn append-dsl-token(tokens token):
-  if token:
+  if token:seq:
     then: tokens + token
     else: tokens
 
@@ -2805,6 +2805,8 @@ defn normalize-size(value):
     else:
       text =: value:S
       cond:
+        text =~ /^\?-[0-9]+$/:
+          +[nil scalar-number(text.replace(/^\?-/))]
         text =~ /^[0-9]+$/:
           +[scalar-number(text) scalar-number(text)]
         text =~ /^[0-9]+\+$/: +[scalar-number(text.replace(/\+$/))]
@@ -3837,7 +3839,7 @@ defn convert(schema strict=false):
   text =: format-ysd-annotation-directives(text)
   text =: format-ysd-dsl-scalars(text)
   text =: format-ysd-document(text)
-  post-process: text
+  literal-dsl-document: post-process(text)
 
 defn validate-json-schema-dialect(schema):
   when+ schema.'$schema':
@@ -4464,7 +4466,9 @@ defn add-block(result schema inherited-open=true strict=false):
 
 defn add-size-directive(result lo hi):
   if lo.? || hi.?:
-    then: ordered-put(result '.size' size-scalar(lo hi))
+    then:
+      size =: lo:nil?.if(str('?-' hi) size-scalar(lo hi))
+      ordered-put: result '.size' size
     else: result
 
 defn add-numeric-range-directive(result schema):
@@ -4506,7 +4510,7 @@ defn add-array-items(result is-array schema inherited-open strict=false):
         if schema.minItems:nil? && schema.has?('maxItems'):
           then:
             ordered-directives:
-              +{'.list' item, '.size' [nil schema.maxItems]}
+              +{'.list' item, '.size' str('?-' schema.maxItems)}
           else: generated-list-block(item list-suffix(schema))
       merge-directives: result list 'array item type'
     else: result
@@ -5642,3 +5646,62 @@ defn insert-blank-step(state line):
   result =: result.conj(line)
   inserted =: inserted || should-insert
   vector: result saw-plus inserted
+
+# Render literal DSL only after all line-oriented YAML formatting is complete.
+defn literal-dsl-document(text):
+  loop lines text:lines, output []:
+    if lines:empty?:
+      then: output.join("\n")
+      else:
+        line =: lines.0
+        match =: re-matches(/^( *)([^ ].*?\x3a )(\+.*)$/ line)
+        block =: re-matches(/^( *).*\x3a [|>][-+0-9]*$/ line)
+        cond:
+          block:
+            more remaining =: split-with(
+              \(_.empty? || _.starts?(str(block.1 '  '))) lines:rest)
+            recur: remaining output.conj(line).into(more)
+          match:
+            indent =: match.1
+            more remaining =: split-with(
+              \((_ != "") && _.starts?(str(indent '  '))) lines:rest)
+            value =: join(' ' cons(match.3 more.map(trim)))
+            clauses =: ysd-dsl-line-clauses(value)
+            desc =: clauses.description
+            body =: desc.when(dsl-string-value(desc.replace(/^-/)))
+            if body && (body =~ /\n/):
+              then:
+                content =: literal-dsl-clause-lines(clauses indent)
+                rendered =: content.map(\(indent-literal-dsl-line(indent _))):vec
+                header =: str(indent match.2 '|')
+                recur: remaining output.conj(header).into(rendered)
+              else: recur(lines:rest output.conj(line))
+          else: recur(lines:rest output.conj(line))
+
+defn literal-dsl-clause-lines(clauses indent):
+  result =: +[clauses.head]
+  result =:
+    if clauses.enum:
+      then:
+        head =: str(clauses.head ' ' clauses.enum)
+        if (indent:count + 2 + head:count) <= 80:
+          then: +[head]
+          else: result.conj(clauses.enum)
+      else: result
+  result =: clauses.title.if(
+    result.conj(literal-dsl-annotation(clauses.title '--')) result)
+  result =: result.conj(literal-dsl-annotation(clauses.description '-'))
+  vec: result.join("\n").split(/\n/)
+
+defn literal-dsl-annotation(token marker):
+  raw =: subs(token marker:count)
+  body =: dsl-string-value(raw)
+  slash =: str(C(92))
+  body =: body.replace(slash str(slash slash))
+    .replace(str(C(34)) str(slash C(34)))
+  str: marker C(34) body C(34)
+
+defn indent-literal-dsl-line(indent line):
+  if empty?(line):
+    then: ''
+    else: str(indent '  ' line)

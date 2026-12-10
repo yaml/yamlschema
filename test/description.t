@@ -204,8 +204,9 @@ test::
     {"type":"object","additionalProperties":false,"properties":{"rawArgs":{"type":"array","items":{"type":"string"},"description":"First line\nSecond line"}}}
   want: |
     # Converted from JSON Schema
-    rawArgs?: +Str[]
-      -"First line\n
+    rawArgs?: |
+      +Str[]
+      -"First line
       Second line"
 
 - name: multiline-description-whitespace-roundtrip
@@ -252,5 +253,31 @@ test::
     value: +Str -"Say "hello""
   want: |
     ysd: YSD scalar DSL quoted values cannot contain a double quote
+
+- name: literal-dsl-preserves-quoted-whitespace
+  cmnd: bin/ysd -f ysd -R -
+  stdi: |
+    value?: |
+      +Str
+      -"First line
+
+        Indented line
+      # content, not a comment
+      fake: +Int
+      .type: +Bool
+      Last line
+      "
+  want: |
+    OK
+
+- name: literal-dsl-keeps-escape-support
+  cmnd: bin/ysd -f ysd -R -
+  stdi: |
+    value?: |-
+      +Str
+      -"Literal \\n and \"quotes\"\n
+      Next: value # hash"
+  want: |
+    OK
 
 done:

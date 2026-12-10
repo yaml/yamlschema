@@ -208,6 +208,11 @@ bounded:
 These forms map to `minProperties: 1`, and to `minProperties: 1` plus
 `maxProperties: 3`, respectively.
 Canonical .ysdc expands them to `.size: [1]` and `.size: [1, 3]`.
+Use `.size: ?-255` for a maximum of 255 with no explicit minimum.
+It expands to `.size: [null, 255]`, which remains accepted as input.
+Unlike `.size: 0-255`, it does not add an explicit minimum of zero.
+The upper bound must be a nonnegative integer, including zero.
+Generated `.ysd` prefers the `?-255` directive form.
 
 
 ## Key/Value Pair Constraints
@@ -632,8 +637,27 @@ line break without adding a space to the description.
 Write `\\n` for the literal characters backslash and `n`.
 Other sequences, such as `\t`, remain literal.
 Generated output escapes backslashes and preserves description whitespace.
-Descriptions containing explicit newlines break only at `\n` markers, even
-when the resulting lines exceed 80 columns.
+Descriptions containing actual newlines use a literal YAML scalar for the
+whole DSL expression, without width wrapping:
+
+```yaml
+mode?: |
+  +Str
+  [bird, =vxlan, ipip]
+  -"First line.
+  Second line."
+```
+
+Enums share the type line when the complete indented line fits in 80 columns.
+Otherwise they start on a separate line.
+Empty description lines contain no generated indentation.
+Whitespace outside quotes separates clauses, including the final newline
+supplied by `|`.
+Whitespace inside quotes is preserved, including blank lines and trailing
+newlines.
+Both `|` and `|-` are accepted, as are existing DSL escapes.
+Inside literal scalars, colon-space and space-hash need no YAML protection;
+embedded quotes and literal backslashes still require DSL escapes.
 Single-line descriptions and plain `.$comment` values wrap at 80 columns.
 
 ```yaml

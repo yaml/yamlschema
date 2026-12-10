@@ -167,4 +167,41 @@ test::
   want: |
     OK
 
+- name: absent-minimum-size-shorthand
+  cmnd: bin/ysd -f ysd -t ysdc -J -C -
+  stdi: |
+    values:
+      .list: +Str
+      .size: ?-255
+  want: |
+    {"values":{".list":"+Str",".size":[null,255]}}
+
+- name: emit-absent-minimum-size-shorthand
+  cmnd: bin/ysd -f jsc -
+  stdi: |
+    {"type":"object","additionalProperties":false,"properties":{"values":{"type":"array","items":{"type":"string"},"maxItems":255}}}
+  want: |
+    # Converted from JSON Schema
+    values?:
+      .list: +Str
+      .size: ?-255
+
+- name: zero-maximum-size-shorthand
+  cmnd: bin/ysd -f ysd -t ysdc -J -C -
+  stdi: |
+    values:
+      .list: +Str
+      .size: ?-0
+  want: |
+    {"values":{".list":"+Str",".size":[null,0]}}
+
+- name: negative-maximum-size-shorthand-rejected
+  cmnd: sh -c 'bin/ysd -f ysd - 2>&1 | perl -ne "print if \$. == 1"'
+  stdi: |
+    values:
+      .list: +Str
+      .size: ?--1
+  want: |
+    ysd: invalid yamlschema size: ?--1
+
 done:
