@@ -37,25 +37,25 @@ test::
     }
   want: |
     # Converted from JSON Schema
-    date-time?: +JSON-Schema/date-time
-    date?: +JSON-Schema/date
-    time?: +JSON-Schema/time
-    duration?: +JSON-Schema/duration
-    email?: +JSON-Schema/email
-    idn-email?: +JSON-Schema/idn-email
-    hostname?: +JSON-Schema/hostname
-    idn-hostname?: +JSON-Schema/idn-hostname
-    ipv4?: +JSON-Schema/ipv4
-    ipv6?: +JSON-Schema/ipv6
-    uri?: +JSON-Schema/uri
-    uri-reference?: +JSON-Schema/uri-reference
-    iri?: +JSON-Schema/iri
-    iri-reference?: +JSON-Schema/iri-reference
-    uuid?: +JSON-Schema/uuid
-    uri-template?: +JSON-Schema/uri-template
-    json-pointer?: +JSON-Schema/json-pointer
-    relative-json-pointer?: +JSON-Schema/relative-json-pointer
-    regex?: +JSON-Schema/regex
+    date-time?: +Str:date-time
+    date?: +Str:date
+    time?: +Str:time
+    duration?: +Str:duration
+    email?: +Str:email
+    idn-email?: +Str:idn-email
+    hostname?: +Str:hostname
+    idn-hostname?: +Str:idn-hostname
+    ipv4?: +Str:ipv4
+    ipv6?: +Str:ipv6
+    uri?: +Str:uri
+    uri-reference?: +Str:uri-reference
+    iri?: +Str:iri
+    iri-reference?: +Str:iri-reference
+    uuid?: +Str:uuid
+    uri-template?: +Str:uri-template
+    json-pointer?: +Str:json-pointer
+    relative-json-pointer?: +Str:relative-json-pointer
+    regex?: +Str:regex
 
 - name: all-qualified-format-types-roundtrip
   cmnd: sh -c 'bin/ysd -f ysd -Rq - && echo OK'
@@ -147,8 +147,6 @@ test::
     }
   want: |
     # Converted from JSON Schema
-    value?:
-      .type: +Str
-      .format: custom-value
+    value?: +Str:custom-value
 
 done:

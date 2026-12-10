@@ -164,7 +164,7 @@ test::
       bin/ysd -t ysd "$tmp/in.schema.json" > "$tmp/out.ysd.yaml"
       cat "$tmp/out.ysd.yaml"
       bin/ysd -f ysd -t jsc -C "$tmp/out.ysd.yaml" |
-        ys -e "say: IN:read:json/load.properties.x.description"
+        ys -e "say: clojure::core/slurp(IN):json/load.properties.x.description"
     '
   stdi: |
     {
@@ -240,7 +240,7 @@ test::
       bin/ysd -t ysd "$tmp/in.schema.json" > "$tmp/out.ysd.yaml"
       cat "$tmp/out.ysd.yaml"
       bin/ysd -f ysd -t jsc -C "$tmp/out.ysd.yaml" |
-        ys -e "say: IN:read:json/load.properties.escaped.description"
+        ys -e "say: clojure::core/slurp(IN):json/load.properties.escaped.description"
     '
   stdi: |
     {
@@ -256,8 +256,8 @@ test::
     .open: true
 
     escaped?: +Str
-      -"this:\ that \# the other foo\ bar and  two spaces plus enough ordinary words
-      to force wrapping safely"
+      -"this:\ that \# the other foo\\ bar and  two spaces plus enough ordinary
+      words to force wrapping safely"
     this: that # the other foo\ bar and  two spaces plus enough ordinary words to force wrapping safely
 
 - name: indivisible-enum-member-may-exceed-80

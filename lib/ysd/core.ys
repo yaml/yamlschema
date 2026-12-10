@@ -9,6 +9,9 @@ BUILT-IN-TYPE-NAMES =:
   set: +[
     'Any', 'Str', 'Int', 'Float', 'Num', 'Bool',
     'Null', 'Map', 'Tup', 'One', 'All', 'Not']
+FORMAT-ALIASES =:
+  +{'+Int32' ['+Int' 'int32'], '+Int64' ['+Int' 'int64'],
+    '+Float32' ['+Num' 'float'], '+Float64' ['+Num' 'double']}
 JSON-SCHEMA-FORMATS =:
   set: qw(
     date-time date time duration email idn-email hostname idn-hostname
@@ -1956,7 +1959,8 @@ defn dsl-token-loop(chars token tokens quoted parens brackets braces):
         else:
           was-quoted =: quoted
           quote =: C(34):S
-          quoted =: (char == quote).if(quoted.! quoted)
+          toggle =: (char == quote) && dsl-escaped-end?(token).!
+          quoted =: toggle.if(quoted.! quoted)
           dsl-token-loop:
             rest
             (token + char)
@@ -1965,6 +1969,10 @@ defn dsl-token-loop(chars token tokens quoted parens brackets braces):
             dsl-token-depth(parens char '(' ')' was-quoted)
             dsl-token-depth(brackets char '[' ']' was-quoted)
             dsl-token-depth(braces char '{' '}' was-quoted)
+
+# An odd number of trailing backslashes escapes the next quote.
+defn dsl-escaped-end?(text):
+  text =~: /(?:^|[^\\])(?:\\\\)*\\$/
 
 defn append-dsl-token(tokens token):
   if token:
@@ -1991,7 +1999,7 @@ defn base-primary-token?(token):
     tuple-primary-token?(token) ||
     compact-combinator-token?(token) ||
     typed-map-primary-token?(token) || normal
-  primary ||: token.starts?('type:')
+  primary ||: token.starts?('type:') || formatted-type-token?(token)
 
 defn typed-map-primary-token?(token):
   token =~ /^(?:type:)?\+Map\{[^\}]*\}(?:\[[^\]]*\])?~?$/
@@ -2106,7 +2114,8 @@ defn tuple-member-loop(chars member members quoted parens brackets braces):
         else:
           was-quoted =: quoted
           quote =: C(34):S
-          quoted =: (char == quote).if(quoted.! quoted)
+          toggle =: (char == quote) && dsl-escaped-end?(member).!
+          quoted =: toggle.if(quoted.! quoted)
           tuple-member-loop:
             rest
             (member + char)
@@ -2243,8 +2252,20 @@ defn normal-primary(token null):
 defn typed-map-block(value-type):
   +{WILDCARD-KEY expand-type(value-type)}
 
+defn formatted-type-token?(token):
+  token =~: /^\+[A-Za-z_][A-Za-z0-9_\/-]*:[A-Za-z0-9_.-]+(?:\[[^\]]*\])?~?$/
+
 defn primary-block(token):
   cond:
+    json-schema-format-type?(token):
+      =>: +{'.type' '+Str', '.format' json-schema-format-name(token)}
+    FORMAT-ALIASES.has?(token):
+      alias =: FORMAT-ALIASES.$token
+      =>: +{'.type' alias.0, '.format' alias.1}
+    formatted-type-token?(token):
+      parts =: token.split(':')
+      merge-directives: primary-block(parts.0) {'.format' parts.1} 'format'
+
     token.starts?('--"'):
       usage: 'title clause requires a type expression'
     token.starts?('-"'):
@@ -2414,7 +2435,7 @@ defn type-symbol?(token):
       else:
         when token =~ /^\+[A-Z]/:
           name =: token.replace(/^\+/)
-          when-not BUILT-IN-TYPE-NAMES.has?(name):
+          when-not BUILT-IN-TYPE-NAMES.has?(name) || FORMAT-ALIASES.has?(token):
             usage: "unknown yamlschema built-in type: $token"
   =>: valid
 
@@ -2464,7 +2485,7 @@ defn dsl-label-raw(token):
 
 defn dsl-quoted?(value):
   text =: value:S
-  text =~: /^"[^"]*"$/
+  text =~: /^"(?:[^"\\]|\\.)*"$/
 
 defn dsl-token-quoted?(token):
   raw =:
@@ -2528,6 +2549,7 @@ defn labeled-dsl-block(token result):
     'uniq': boolean-label-block(key raw)
     'null': boolean-label-block(key raw)
     'init': +{key dsl-data-value(raw)}
+    'format': +{key dsl-string-value(raw)}
     'title': +{key dsl-string-value(raw)}
     'desc': +{key dsl-string-value(raw)}
     'also': +{key dsl-string-value(raw)}
@@ -3628,7 +3650,7 @@ defn warn-unsupported-json-schema(value path=''):
       key child =: entry
       key =: key:S
       child-path =: json-pointer-child(path key)
-      native-format =: (key == 'format') && native-json-format?(value)
+      native-format =: key == 'format'
       native-range =: native-exclusive-range-keyword?(value key)
       native-pattern =: native-pattern-properties-keyword?(value key)
       native-tuple =:
@@ -4132,6 +4154,13 @@ defn succinct-list-item(item strict=false):
     item == true: '+Any'
     item == false: '+Not(+Any)'
     empty?(item): '+Any'
+    map?(item) && item.has?('format'):
+      bare =: item.del('format')
+      scalar =: succinct-scalar(bare strict)
+      valid =: scalar && (scalar =~ /^\+[A-Za-z_][A-Za-z0-9_\/-]*~?$/) &&
+        string?(item.format) && (item.format =~ /^[A-Za-z0-9_.-]+$/)
+      when valid:
+        add-scalar-format: scalar item.format
     else: succinct-scalar(item strict)
 
 defn generated-list-block(item suffix):
@@ -4169,6 +4198,29 @@ defn generated-list-combinator(item):
 # succinct form, or a nested map (object with properties / expanded
 # directive block).
 defn build-value(schema inherited-open=true strict=false):
+  if schema.has?('format') && dsl-string-body?(schema.format):
+    then:
+      bare =: schema.del('format')
+      value =: build-unformatted-value(bare inherited-open strict)
+      if string?(value):
+        then: add-scalar-format(value schema.format)
+        else: build-unformatted-value(schema inherited-open strict)
+    else: build-unformatted-value(schema inherited-open strict)
+
+defn add-scalar-format(value format):
+  match =: re-matches(/^(\+[A-Za-z_][A-Za-z0-9_\/-]*)(~?)(.*)$/ value)
+  safe =: format =~ /^[A-Za-z0-9_.-]+$/
+  if match && safe && (match.3 !~ /^[\[\{\(]/):
+    then:
+      pair =: +[match.1 format]
+      alias =: first(FORMAT-ALIASES.filter(\(_.1 == pair)).map(\(_.0)))
+      base =: alias || "$(match.1):$format"
+      =>: "$base$(match.2)$(match.3)"
+    else:
+      body =: encode-dsl-string(format)
+      =>: "$value format:\"$body\""
+
+defn build-unformatted-value(schema inherited-open=true strict=false):
   schema =: canonicalize-single-required-oneof(schema)
   info =: importable-solo-list-info(schema)
   if info:
@@ -4325,7 +4377,7 @@ defn add-block(result schema inherited-open=true strict=false):
   ts =: native-json-format-type(schema)
   ts ||=: type-sym(t)
   union =: sequential?(schema.type) &&
-    count(remove(\(_ == 'null') schema.type)) > 1
+    (count(remove(\(_ == 'null') schema.type)) > 1)
   ts =: union.if(compact-type-union-scalar(without-null-type(schema)) ts)
   has-type =: t.? && (t != 'array') && (t != 'object')
   is-array =: t.eq('array')
@@ -4941,7 +4993,7 @@ defn dsl-string-body?(value):
   colon-escape =: str(':' C(92) ' ')
   hash-escape =: str(' ' C(92) '#')
   string?(value) &&:
-    (value !~ /[\r\n\t"]/) &&
+    (value !~ /[\r\t]/) &&
     colon-escape.in?(value).! &&
     hash-escape.in?(value).!
 
@@ -4950,7 +5002,11 @@ defn encode-dsl-string(value):
   space-hash =: str(' ' '#')
   colon-escape =: str(':' C(92) ' ')
   hash-escape =: str(' ' C(92) '#')
+  slash =: str(C(92))
   value:
+    .replace(slash str(slash slash))
+    .replace(str(C(34)) str(slash C(34)))
+    .replace("\n" str(slash 'n '))
     .replace(colon-space colon-escape)
     .replace(space-hash hash-escape)
 
@@ -4962,6 +5018,12 @@ defn decode-dsl-string(value):
   value:
     .replace(colon-escape colon-space)
     .replace(hash-escape space-hash)
+    .replace(/\\(?:[\\"]|n ?)/ decode-dsl-escape)
+
+defn decode-dsl-escape(token):
+  if token.1 == C(110):
+    then: "\n"
+    else: str(token.1)
 
 defn pattern-directive(pattern):
   if anchored-pattern?(pattern):
@@ -5272,7 +5334,7 @@ defn wrapped-ysd-dsl-line(line):
     re-pattern(str('^([ ]*)- (--|-)' ':' ' (.*)$'))
   item-annotation =: re-matches(item-annotation-pattern line)
   cond:
-    line.# <= 80: +[line]
+    (line.# <= 80) && (line !~ /\\n /): +[line]
     item-annotation && wrappable-ysd-annotation?(item-annotation.3):
       ysd-annotation-pair-lines:
         item-annotation.1 true item-annotation.2 item-annotation.3
@@ -5421,7 +5483,8 @@ defn wrap-ysd-clause-tokens(indent opening tokens):
 defn append-ysd-clause-token(state token):
   separator =: state.has-token.if(' ' '')
   candidate =: "$(state.line)$separator$token"
-  if (candidate.# <= 80) || state.has-token.!:
+  newline =: state.line =~ /(?:^|[^\\])(?:\\\\)*\\n$/
+  if ((candidate.# <= 80) && newline.!) || state.has-token.!:
     then: state + {'line' candidate, 'has-token' true}
     else: state + {'lines' state.lines.conj(state.line),
       'line' "$(state.indent)$token", 'has-token' true}

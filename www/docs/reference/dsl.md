@@ -624,10 +624,22 @@ mode?: type:+Str enum:[debug,info] init:info desc:"Log level"
 
 Two exact triplets protect text that YAML forbids in a plain scalar: `:\ `
 represents colon-space, and ` \#` represents space-hash.
-No other backslash sequence is special, so `foo\ bar`, `\n`, and `\t` remain
-literal.
-A body cannot contain a double quote.
-Use the explicit directive when that is needed.
+Within DSL quoted strings, `\n` represents a newline and `\\` represents a
+literal backslash.
+Use `\"` for a double quote inside the string.
+One space immediately after `\n` is ignored, allowing YAML to fold a visual
+line break without adding a space to the description.
+Write `\\n` for the literal characters backslash and `n`.
+Other sequences, such as `\t`, remain literal.
+Generated output escapes backslashes and preserves description whitespace.
+
+```yaml
+rawArgs?: +Str[]
+  -"First line\n
+  Second line"
+```
+
+Unescaped double quotes delimit the string; embedded quotes must use `\"`.
 A scalar consisting entirely of a YAML-quoted string is a literal value, not
 an annotation, because YAML does not preserve its original quote style.
 The obsolete trailing single-quoted description form is an error.
@@ -803,3 +815,24 @@ with guidance to use `.one`, `.any`, and `.all`.
 The former names `.titl`, `.just`, `.only`, `.mini`, and `.maxi` are rejected
 with replacement diagnostics.
 Their replacements are `.title`, `.const`, and `.range`.
+
+## Format clauses and aliases
+
+`+Type:format` attaches a format before list and nullable suffixes.
+For example, `+Int:int32[]` is an array of formatted integers, while
+`+Int[] format:custom` attaches the format to the array itself.
+A separate `format:custom` clause can accompany any scalar DSL expression.
+Use `format:"quoted value"` for empty values or values containing punctuation
+or whitespace that cannot appear in the shorthand.
+Shorthand formats accept letters, digits, underscores, dots, and hyphens.
+Duplicate formats on the same schema are rejected.
+
+Preferred aliases are `+Int32` for `+Int:int32`, `+Int64` for `+Int:int64`,
+`+Float32` for `+Num:float`, and `+Float64` for `+Num:double`.
+These aliases add no bounds or implied OpenAPI declaration.
+Formats are preserved as strings, without validating their contents.
+
+Generated scalars prefer aliases, then `+Type:format`, then a separate clause.
+Standard string formats therefore emit forms such as `+Str:email`.
+Existing `+JSON-Schema/email` and other recognized qualified forms remain
+accepted as input.

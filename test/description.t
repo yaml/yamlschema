@@ -13,7 +13,7 @@ test::
       -"Description folded by YAML"
     possessive?: +Str -"James'"
     escaped?: +Str -"this:\ that \# the other"
-    literal?: +Str -"foo\ bar and foo\nbar and foo\tbar"
+    literal?: +Str -"foo\\ bar and foo\\nbar and foo\\tbar"
     dbRepository?: -"Repositories for the vulnerability DB" +Str[]
     middle?: +Str -"Description before size" 1-40
     quoted?: 'Description'
@@ -187,5 +187,70 @@ test::
       .type: +Map{}
       .examples:
       - .desc: Literal data key
+
+
+- name: explicit-newline-description
+  cmnd: bin/ysd -f ysd -C -
+  stdi: |
+    rawArgs?: +Str[]
+      -"First line\n
+      Second line"
+  want: |
+    {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"rawArgs":{"description":"First line\nSecond line","type":"array","items":{"type":"string"}}}}
+
+- name: multiline-description-compact-output
+  cmnd: bin/ysd -f jsc -
+  stdi: |
+    {"type":"object","additionalProperties":false,"properties":{"rawArgs":{"type":"array","items":{"type":"string"},"description":"First line\nSecond line"}}}
+  want: |
+    # Converted from JSON Schema
+    rawArgs?: +Str[]
+      -"First line\n
+      Second line"
+
+- name: multiline-description-whitespace-roundtrip
+  cmnd: bin/ysd -R -
+  stdi: |
+    {"type":"object","properties":{"value":{"type":"string","description":"\n First\n\n  Indented\nTrailing  \n"}}}
+  want: |
+    OK
+
+- name: multiline-description-literal-escapes-roundtrip
+  cmnd: bin/ysd -R -
+  stdi: |
+    {"type":"object","properties":{"value":{"type":"string","description":"Literal \\n and \\\\n and C:\\temp\\name\nNext: value # hash"}}}
+  want: |
+    OK
+
+- name: quoted-description-retains-scalar-types
+  cmnd: bin/ysd -R -
+  stdi: |
+    {"type":"object","properties":{"flag":{"type":"boolean","description":"Use the \"flag\""},"kind":{"type":"string","description":"Kind\n(e.g. \"Deployment\")."}}}
+  want: |
+    OK
+
+- name: escaped-quotes-use-compact-description
+  cmnd: bin/ysd -f jsc -
+  stdi: |
+    {"type":"object","additionalProperties":false,"properties":{"value":{"type":"string","description":"Say \"hello\""}}}
+  want: |
+    # Converted from JSON Schema
+    value?: +Str -"Say \"hello\""
+
+- name: escaped-quotes-and-backslashes-roundtrip
+  cmnd: bin/ysd -R -
+  stdi: |
+    {"type":"object","properties":{"value":{"type":"string","title":"A \"title\"","default":"A \"default\"","description":"Say \"hello, (world)\"\nA slash before a quote: \\\" and two: \\\\\". Ends with slash\\"}}}
+  want: |
+    OK
+
+- name: reject-unescaped-inner-quote
+  cmnd: |
+    sh -c 'bin/ysd -f ysd - 2>&1 |
+      perl -ne "print if \$. == 1"'
+  stdi: |
+    value: +Str -"Say "hello""
+  want: |
+    ysd: YSD scalar DSL quoted values cannot contain a double quote
 
 done:
