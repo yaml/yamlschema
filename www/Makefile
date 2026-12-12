@@ -54,6 +54,7 @@ site: $(DEPS) FORCE
 build: site
 
 test: site $(NODE)
+	$(NODE) test/browser-workers.mjs
 	$(NODE) test/smoke.mjs
 
 serve: $(DEPS) $(PERL)

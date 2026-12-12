@@ -1,4 +1,8 @@
 importScripts('wasm_exec.js?v=3');
+
+// YAMLScript initializes its working directory before exposing exports.
+// Browser workers have no filesystem; use a stable virtual root.
+globalThis.process.cwd = () => '/';
 importScripts('unified-diff.js?v=2');
 
 let ready = false;

@@ -661,7 +661,7 @@ if (appSource.includes('globalThis.gloat')) {
 }
 for (const worker of ['schema-worker.js', 'roundtrip-worker.js']) {
   if (!appSource.includes(
-    `new URL('./${worker}?v=20', import.meta.url)`,
+    `new URL('./${worker}?v=21', import.meta.url)`,
   )) {
     throw new Error(`${worker} is not used by the browser app`);
   }
@@ -1180,7 +1180,7 @@ if (
   !indexHTML.includes('window.location.hostname === "::1"') ||
   !indexHTML.includes('localStorage.getItem("cookie_consent")') ||
   indexHTML.includes('<script id="__analytics">') ||
-  !indexHTML.includes('/assets/editor/app.js?v=25') ||
+  !indexHTML.includes('/assets/editor/app.js?v=26') ||
   mkdocsConfig.includes('- YAMLSchema:') ||
   !mkdocsConfig.includes(
     'nav:\n- Getting Started: getting-started.md\n- Demos: demo/index.md',

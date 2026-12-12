@@ -156,7 +156,7 @@ let shareStatusTimer;
 const editorCopyTimers = new WeakMap();
 const workerCalls = new Map();
 const schemaWorker = new Worker(
-  new URL('./schema-worker.js?v=20', import.meta.url),
+  new URL('./schema-worker.js?v=21', import.meta.url),
 );
 const sharedStateResult = parseEditorState(window.location.hash);
 const sharedState = sharedStateResult.ok ? sharedStateResult.state : {};
@@ -762,7 +762,7 @@ function callWorker(operation, input) {
 function getRoundtripWorker() {
   if (roundtripWorker) return roundtripWorker;
   roundtripWorker = new Worker(
-    new URL('./roundtrip-worker.js?v=20', import.meta.url),
+    new URL('./roundtrip-worker.js?v=21', import.meta.url),
   );
   roundtripWorker.addEventListener('message', ({data}) => {
     if (data.id !== undefined && data.id !== roundtripRequest) return;
